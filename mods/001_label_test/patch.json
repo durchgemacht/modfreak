@@ -1,0 +1,7 @@
+{
+  "name": "Test: only changes the menu label 'FW version' to 'Mod Test 1' (CM4, no code change)",
+  "base_version": "5.0.1.2787",
+  "patches": [
+    {"image": "main_CM4", "address": "0x081b49b4", "old": "FW version", "new": "Mod Test 1"}
+  ]
+}

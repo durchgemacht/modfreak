@@ -1,0 +1,74 @@
+# MiniFreak firmware research
+
+Reverse-engineering notes, tools and small mods for the firmware of the **Arturia MiniFreak** synthesizer (firmware 5.0.1).
+
+> **Independent research. Not affiliated with, endorsed by or supported by Arturia.**
+>
+> **Trademarks:** Arturia, MiniFreak, MiniFreak V and MicroFreak are trademarks of Arturia. They are used here only to describe what this research is about.
+>
+> **Copyright:** the MiniFreak firmware and its graphics are © Arturia. This repository contains **no Arturia firmware**: only my own notes, tools and patch descriptions. To use the tools you need the official firmware package from Arturia.
+>
+> **Flashing modified firmware is at your own risk.** It can leave the device unusable. Two recovery paths worked on my unit (see [notes/recovery.md](notes/recovery.md)), but there is no guarantee they work for you.
+
+## What is known so far
+- **Update package:** a `.mnf` file is an uncompressed ZIP with `info.json` and 7 images. Every image has a 64-byte header; byte 1 is an XOR over the payload. No encryption, **no signature**: a modified image with a recomputed XOR sum is accepted. → [notes/firmware_format.md](notes/firmware_format.md)
+- **Hardware:** dual-core STM32H7. The **Cortex-M4** is the "brain" (controls, presets, parameters, display layout), the **Cortex-M7** runs the audio engine with 6 voices. Plus an FX processor (STM32H7) and four STM32G0 controllers (display, panel, touch strips, keyboard).
+- **CM4 → CM7:** each of the 224 synth parameters is written into shared memory (SRAM4), where the audio engine reads it. All parameter numbers and names are mapped. → [notes/cm4.md](notes/cm4.md), [notes/cm7.md](notes/cm7.md), [notes/synth_params_5_0_1.md](notes/synth_params_5_0_1.md)
+- **Display:** the CM4 sends compact drawing and widget commands over UART; the display controller only renders them. Position and size of elements are therefore decided in the CM4, which makes display mods possible without touching the display controller. → [notes/display.md](notes/display.md)
+
+## Mods
+Mods are distributed as **patch files** (`patch.json`), never as modified firmware. You build the `.mnf` yourself from the official package.
+
+| Mod | What it does | Status |
+|---|---|---|
+| [001_label_test](mods/001_label_test/README.md) | Renames the menu label "FW version" to "Mod Test 1". Proof that modified firmware is accepted. | tested on the device |
+| [002_wide_volume_bar](mods/002_wide_volume_bar/README.md) | Makes the volume bar on the oscillator page 6 instead of 3 pixels wide, so it is easier to read. | tested on the device |
+
+All mods are for firmware **5.0.1.2787** and only change the CM4 image.
+
+## Tools
+Python 3, standard library only.
+
+| Tool | Purpose |
+|---|---|
+| [tools/build_mnf.py](tools/build_mnf.py) | Builds a modified `.mnf` from the official package and a `patch.json`. Only CM4/CM7 may be patched; it checks the old bytes, recomputes the XOR sum and verifies the result. |
+| [tools/extract_for_ghidra.py](tools/extract_for_ghidra.py) | Strips the headers so the images can be loaded into Ghidra; checks XOR, length and reset vector. |
+| [tools/disasm.py](tools/disasm.py) | Disassembles part of an image. Uses `llvm-objdump` from Apple's Command Line Tools (macOS). |
+| [tools/xrefs.py](tools/xrefs.py) | Finds calls (BL/B.W) and 32-bit literals referring to an address. |
+| [tools/param_names.py](tools/param_names.py) | Generates the synth parameter list from the CM4 image. |
+
+Setting up Ghidra for these images: [ghidra/README.md](ghidra/README.md).
+
+## Building and flashing a mod
+1. Download the official MiniFreak **5.0.1** firmware from Arturia.
+2. Build the modified package, e.g. for mod 002:
+   ```bash
+   python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_wide_volume_bar/patch.json minifreak_5_0_1_mod002.mnf
+   ```
+   The source can be the official `.zip`/`.mnf` or the unpacked folder. The output must end in `.mnf`.
+3. Back up your presets.
+4. Flash with **MiniFreak V** → Firmware Update → "Upload from file". After "Update Successful", wait for the reboot (about 1 minute) and do not switch the device off.
+5. To go back, flash the official firmware the same way. If the device no longer starts normally, use the bootloader: hold **Shift + Octave down** while switching on, then flash the official `.mnf` (details in [notes/recovery.md](notes/recovery.md)).
+
+## Safety rules for new mods
+- Only patch the **CM4/CM7** images, **never the ui_\* images**: the bootloader key combination probably depends on them.
+- Keep the length of every change; don't shift code or data.
+- Check every claim about the code in the disassembly before patching.
+
+## Open questions
+- Parameters 87–186 have no names (hypothesis: modulation matrix 7 × 13).
+- Where the bootloader lives (candidate `0x08100000–0x0811FFFF`) and whether it checks the XOR sum.
+- Which USART is connected to which UI controller.
+
+Contributions and notes from others working on the MiniFreak or MicroFreak are welcome.
+
+## License
+- Everything except `mods/`: **GPL-3.0-or-later**, see [LICENSE](LICENSE).
+- `mods/`: **MIT**, see [mods/LICENSE](mods/LICENSE). Patch payloads end up inside Arturia's proprietary firmware, so they use a permissive license to avoid any GPL conflict. Third-party code in payloads must be MIT/BSD-compatible.
+
+Copyright (C) 2026 durchgemacht
+
+## Credits
+Analysis, tools and documentation were developed together with **Claude** (Anthropic) as co-author.
+
+Arturia, MiniFreak, MiniFreak V and MicroFreak are trademarks of Arturia; the firmware is © Arturia. This project is not affiliated with or endorsed by Arturia.

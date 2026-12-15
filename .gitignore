@@ -1,0 +1,11 @@
+# macOS Finder metadata
+.DS_Store
+
+# Local Claude Code session data
+.claude/
+
+# Never commit firmware: official packages, extracted images or built mods
+*.mnf
+*.zip
+*.bin
+extracted/
