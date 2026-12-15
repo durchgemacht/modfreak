@@ -43,9 +43,9 @@ Setting up Ghidra for these images: [ghidra/README.md](ghidra/README.md).
 1. Download the official MiniFreak **5.0.1** firmware from Arturia.
 2. Build the modified package, e.g. for mod 002:
    ```bash
-   python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_wide_volume_bar/patch.json minifreak_5_0_1_mod002.mnf
+   python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_wide_volume_bar/patch.json <output-folder>/minifreak_5_0_1_mod002.mnf
    ```
-   The source can be the official `.zip`/`.mnf` or the unpacked folder. The output must end in `.mnf`.
+   The source can be the official `.zip`/`.mnf` or the unpacked folder. The output must end in `.mnf`; write it to a folder outside the repository.
 3. Back up your presets.
 4. Flash with **MiniFreak V** → Firmware Update → "Upload from file". After "Update Successful", wait for the reboot (about 1 minute) and do not switch the device off.
 5. To go back, flash the official firmware the same way. If the device no longer starts normally, use the bootloader: hold **Shift + Octave down** while switching on, then flash the official `.mnf` (details in [notes/recovery.md](notes/recovery.md)).

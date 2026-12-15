@@ -8,10 +8,10 @@
 
 **File:** `minifreak_5_0_1_modtest1.mnf` (SHA-256 `6a825255…eeb7`), built with:
 ```
-python3 -I tools/build_mnf.py <official-5.0.1-package> mods/001_label_test/patch.json mods/001_label_test/minifreak_5_0_1_modtest1.mnf
+python3 -I tools/build_mnf.py <official-5.0.1-package> mods/001_label_test/patch.json <output-folder>/minifreak_5_0_1_modtest1.mnf
 ```
 
-`<official-5.0.1-package>` is the official MiniFreak 5.0.1 firmware from Arturia (`.zip`/`.mnf`, or the unpacked folder). It is not included in this repository.
+`<official-5.0.1-package>` is the official MiniFreak 5.0.1 firmware from Arturia (`.zip`/`.mnf`, or the unpacked folder). It is not included in this repository. Write the output to a folder outside the repository (`<output-folder>`), so firmware never ends up in it.
 Checked (2026-12-12):
 - In the CM4 exactly 9 text bytes differ, plus the checksum byte (`0x80` → `0x8a`).
 - The other 6 images and info.json are byte-identical.

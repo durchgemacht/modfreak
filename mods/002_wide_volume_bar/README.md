@@ -31,10 +31,10 @@ The bar still ends at column 127 as before (122…127). Same instruction length,
 
 **File:** `minifreak_5_0_1_mod002_widebar.mnf` (SHA-256 `535ef027…baec9`), built with:
 ```
-python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_wide_volume_bar/patch.json mods/002_wide_volume_bar/minifreak_5_0_1_mod002_widebar.mnf
+python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_wide_volume_bar/patch.json <output-folder>/minifreak_5_0_1_mod002_widebar.mnf
 ```
 
-`<official-5.0.1-package>` is the official MiniFreak 5.0.1 firmware from Arturia (`.zip`/`.mnf`, or the unpacked folder). It is not included in this repository.
+`<official-5.0.1-package>` is the official MiniFreak 5.0.1 firmware from Arturia (`.zip`/`.mnf`, or the unpacked folder). It is not included in this repository. Write the output to a folder outside the repository (`<output-folder>`), so firmware never ends up in it.
 Checked (2026-12-15):
 - Re-extracted with `extract_for_ghidra.py`: all 7 images are readable, reset vectors unchanged.
 - In the CM4 exactly 2 bytes differ (`0x52fc4`, `0x52fdc`), plus the XOR sum `0x80` → `0x82`. The other 6 images are identical.
