@@ -128,7 +128,7 @@ So every parameter except those with flag `0x10` reaches the CM7 halved. The two
 **Checked against the MIDI implementation chart in the official user manual (section 16.2.5):** all CCs that the manual lists for synth parameters match this table exactly (Glide, OSC 1/2 Tune/Wave/Timbre/Shape/Volume, Cutoff, Resonance, VCF Env Amt, Velocity Env Mod = param 198, Cycling Env Rise/Fall/Hold and Rise/Fall Shape, ADSR, LFO 1/2 Rate, M1/M2). Free and synced LFO rate share one CC.
 - **Undocumented:** param 207 (Filter FM) → **CC 79** is in the firmware table but not in the manual.
 - **Not in this table:** Mod Wheel (CC 1), Sustain (CC 64), the FX CCs 22–23, 25–31, Seq Gate (115) and Spice (116). They are not synth parameters (FX uses `Preset_set_FX`), so they must be sent elsewhere.
-- The manual names a setting "Knob Send CC" (Utility > MIDI). The check `*(0x10001100) & 0x0c` is **not** this setting (see "Change context flags" below). Where "Knob Send CC" (menu id 7) is checked is still open; candidates are the CC sender `r5+0x64` itself or its caller.
+- The manual names a setting "Knob Send CC" (Utility > MIDI). The check `*(0x10001100) & 0x0c` is **not** this setting (see "Change context flags" below). "Knob Send CC" (setting id 7) works through a separate switch, see "Knob Send CC" below.
 - The manual also says that incoming CCs are ignored while the MiniFreak is connected to MiniFreak V. This fits the host connection object `0x100048b0` (connected byte `+0`) described below; the check itself is not found yet.
 
 **Mod idea:** the table at `0x081b0cc4` is plain data, so CC numbers could be changed or added there (outgoing side only; the receive side is somewhere else).
@@ -139,22 +139,6 @@ A 32-bit word of flags that says **where the change currently being processed co
 - About 45 places set single bits, typically `orr` → action → `bic` (e.g. `0x08145306`: set `0x02`, call, clear `0x02`). Bits seen: `0x02` (many sites in `0x08143xxx–0x08145xxx`), `0x04` (`0x08165086`), `0x08` (`0x0815c8xx`, `0x08164612`, several cases of `0x08167684`), `0x10` (`0x08164242`), `0x20` (`0x0814a274…`, next to the host link code).
 - `0x081642ac` also compares the whole word with `2`.
 - The MIDI CC output in `0x08167684` only runs if bit `0x04` or `0x08` is set. So CCs are sent only for changes from certain sources. That would prevent, for example, an incoming change from being sent straight back out. **Which bit stands for which source is not clarified yet.**
-
-### Global settings menu (Utility) descriptors
-The menu entries are a table in flash around `0x081b4bf8…0x081b4ec0`. Simple entries have 3 words: `{name length, pointer to name, (setting id << 16) | type}`. Entries with type `0x01` in the low byte are sub-menus (`{len, name, count<<8 | 1, 0x100123f8, pointers to the child entries…}`). Setting ids of the MIDI menu:
-
-| Id | Name |
-|---|---|
-| 0 | Input Channel |
-| 1 | Output Channel |
-| 2 | MIDI From |
-| 3 | MIDI To |
-| 5 | MIDI Seq/Synth |
-| 6 | Local Control |
-| 7 | Knob Send CC |
-| `0x24` | Program Change |
-
-Other ids, for orientation: `0x04` Global Scale, `0x11` Master Tune, `0x20` LED Intensity, `0x23` Global Tempo, `0x2d` Transport Send, `0x2e` Clocks Send. Next step for "Knob Send CC": find where setting id 7 is stored and read.
 
 ### Global object table at `0x10000100`
 A table of pointers to the firmware's main objects, initialised from `.data` (values in 5.0.1, `+0x00` = `0x10001778` … `+0x48` = `0x1000b9a8`). `SetSynthParam` reaches all its helpers through it (`r5 = 0x10000100`). Used offsets: `+0x14`, `+0x18`, `+0x24` (listeners), `+0x30`, `+0x3c`, `+0x44`, `+0x48`.
@@ -175,6 +159,124 @@ Parameter changes are sent to a connected computer program (very likely MiniFrea
 
 ### MIDI output helper (found on the way, `0x0813cb08` / `0x0813cb9c`)
 Right after `SetSynthParam` there are two functions that compute the length of a MIDI message from its status byte (`0x80–0xEF` → 2 or 3 bytes, `0xF1/0xF3` → 2, `0xF2` → 3, otherwise 1) and pass it on to two outputs (`+0x18` and `+0x20`, enable bytes `+0x29`/`+0x2a`, probably USB and DIN). During this, interrupt 27 is disabled via `NVIC_ICER` (`0xE000E180`). Not yet linked to `SetSynthParam`.
+
+## Global settings (`Settings` class)
+- **`Settings::set` = `0x0815cf80`**, **`Settings::get` = `0x0815d038`** (found via their log strings `bool Settings::set(eSettingsParams, Settings::value_t)` / `Settings::value_t Settings::get(eSettingsParams)`).
+- Values are `int16` at **`this + 0x26 + 2*id`**, valid ids 0–111 (`cmp #0x6f`). On a bad id both functions log "out of bound" and **still** access the array (same bug as `Preset::set`).
+- The `Settings` object is a member of the synth object: `this = synth + 0xa8` = **`0x1000a6f0`**, so setting `n` lives at `0x1000a716 + 2*n` (Local Control = `0x1000a722`, Knob Send CC = `0x1000a724`).
+- Access paths:
+  - synth vtable `0x081ace38`: `+0x68` = **SetSetting `0x081346b0`**, `+0x6c` = GetSetting `0x081331e0` (both add `0xa8` and call the functions above).
+  - **Most readers use a second interface** at `synth + 0xf38` = `0x1000b580` (pointer stored at `0x081ad814`, vtable `0x081acfb8`: `+0x08` = set thunk `0x081348ac`, `+0x0c` = get thunk `0x081331e8`; both subtract `0xe90`). Typical call: `(*0x081ad814)->vtable[+0x0c](obj, id)`.
+  - On/off settings are read as `(value*2 rounded) >> 15`, i.e. "on" means `value >= 0x4000`. Hypothesis: on = `0x7fff`, off = 0.
+- **SetSetting `0x081346b0`** (like `SetSynthParam`): `Settings::set`, then for ids 9–17 apparently a write into SRAM4 for the CM7 (same handshake via `+0x5eb`/`+0x5f3`; not fully traced), listeners `*(0x10000100+0x4c)` → `0x081a7844` (ids `0x20–0x2c`) and `+0x48` → `0x0816534c` (ids 4–32), special messages for ids 9, 10, `0x12`, `0x21` via `+0x44`, "changed" byte, **forwarding to the host with ID `id | 0x9000`** (group 9, same echo check as for synth params), ids 1/3/`0x24` (Output Channel, MIDI To, Program Change) go to the MIDI output object `*(0x10000100+0x2c)` = `0x10008db4`, and finally listeners `+0x24` → `0x08160dc8`, `+0x1c` → `0x08158af8`, `+0x18` → `0x0819c6f4`, `+0x08` → `0x081603ec`.
+- Readers of id 6 via the interface: `0x0816557e`, `0x0818baaa`, `0x0818bb6a`, `0x0818bbe0`, `0x0818bca2`, `0x0818e854`, `0x0818e8ba`, `0x0818e9a2`, `0x08195e18` (not analysed). Readers of id 7: `0x081654de`, `0x08169e34`.
+
+### Utility menu descriptors
+The menu entries are a table in flash around `0x081b4bf8…0x081b4ec0`. Simple entries have 3 words: `{name length, pointer to name, (setting id << 16) | type}`. Entries with type `0x01` in the low byte are sub-menus (`{len, name, count<<8 | 1, 0x100123f8, pointers to the child entries…}`). Setting ids of the MIDI menu:
+
+| Id | Name |
+|---|---|
+| 0 | Input Channel |
+| 1 | Output Channel |
+| 2 | MIDI From |
+| 3 | MIDI To |
+| 5 | MIDI Seq/Synth |
+| 6 | Local Control |
+| 7 | Knob Send CC |
+| `0x24` | Program Change |
+
+All setting ids found in the menu table (5.0.1):
+
+| Id | Name | Id | Name | Id | Name |
+|---|---|---|---|---|---|
+| `0x00` | Input Channel | `0x0d` | Clock Source | `0x24` | Program Change |
+| `0x01` | Output Channel | `0x0e` | Clock In Type | `0x25` | Velocity Curve |
+| `0x02` | MIDI From | `0x0f` | Clock Out Type | `0x26` | Aftertouch Curve |
+| `0x03` | MIDI To | `0x10` | Click To Load | `0x27` | Rec Count-In |
+| `0x04` | Global Scale | `0x11` | Master Tune | `0x28` | SD Name Preserve |
+| `0x05` | MIDI Seq/Synth | `0x12` | Metronome Level | `0x29` | AT Start Sens |
+| `0x06` | Local Control | `0x1f` | HW UI | `0x2a` | AT End Sens |
+| `0x07` | Knob Send CC | `0x20` | LED Intensity | `0x2b` | Transport Receive |
+| `0x08` | Global Root | `0x21` | Stereo to Mono | `0x2c` | Touch Button Sens |
+| `0x09` | Input Mode | `0x22` | Sustain Polarity | `0x2d` | Transport Send |
+| `0x0a` | Input Gain | `0x23` | Global Tempo | `0x2e` | Clocks Send |
+| `0x0b` | Knob Catch | | | `0x2f` | Panel Mode |
+
+Ids `0x0c`, `0x13–0x1e` and `0x30–0x6f` have no menu entry (internal settings or unused).
+
+## MIDI router (Local Control, MIDI Seq/Synth)
+Object **`0x10008bb4`** (= `*(0x10000100 + 0x08)`), constructor `0x081601ac`, vtable `0x081b06e4`. Class with two inputs (second base at `+0x10`, vtable `0x081b06fc`). Each input has up to 3 output slots (`connect(link, slot)` = vtable `+0x04`, `0x08160084`; slot `0xff` = first free).
+
+**Settings in the router** (listener `0x081603ec`, called from SetSetting):
+- id 6 Local Control → byte **`+0x27 = (value != 0)`**, default 1 (constructor).
+- id 5 MIDI Seq/Synth → byte **`+0x28 = (value == 0)`**, i.e. 1 = "MIDI > Synth" (default), 0 = "MIDI > ArpSeq".
+- `+0x29` = **(edit param 40 != 0)**, written by the router's `MNF_Edit` listener `0x08160418` (called from SetEdit). Edit param 40 is very likely "connected to MiniFreak V" (see `MNF_Edit` below). When set, the routing behaves like "MIDI > ArpSeq" even if "MIDI > Synth" is selected.
+- `+0x25`: "consumed" flag, cleared per event; a target can set it to stop the chain.
+
+**Wiring** (`0x08148146…0x081481f4` in the start-up code; targets are linked via small link structs `{fn, target, slot}` at `0x100017ac…0x100017fc`):
+
+| Slot | Target | Meaning |
+|---|---|---|
+| A0 `+0x04` | `0x100094b8` (`*(0x10000100+0x18)`) | **Arp/Seq**: called first, can "consume" notes, its output slot `+0x0c` is linked back into input B (link `0x100017cc` → `router+0x10`). Its SetSetting listener `0x0819c6f4` handles Clock Source/In Type/Out Type (13–15), Global Tempo (35), Rec Count-In (39), Transport Receive (43), Transport Send (45), Clocks Send (46) |
+| A1 `+0x08` | `0x10008db4` (`*(0x10000100+0x2c)`) | **MIDI output** (it also gets Output Channel / MIDI To / Program Change from SetSetting) |
+| A2 `+0x0c` | `0x10008de4` (`*(0x10000100+0x24)`) | **sound engine / voice allocation** (also the `SetSynthParam` listener `0x08160a90` for Voicing params 79–85, 204) |
+| B1 `+0x18` | `0x10008dbc` = MIDI output + 8 | MIDI output, second interface |
+| B2 `+0x1c` | `0x10008dec` = engine + 8 | engine, second interface |
+
+**Input A = keyboard** (`0x081601dc`, called from `0x0813450a` and `0x08144ace`; event bytes `+0x20…+0x22`):
+
+| Local | Seq/Synth | Order of targets |
+|---|---|---|
+| On | MIDI > Synth | Arp/Seq → (if not consumed) MIDI out → (if not consumed) engine |
+| On | MIDI > ArpSeq | MIDI out → Arp/Seq → (if not consumed) engine |
+| Off | MIDI > Synth | Arp/Seq → (if not consumed) MIDI out |
+| Off | MIDI > ArpSeq | MIDI out only |
+
+**Input B = output of the Arp/Seq** (`0x081600e0`, vtable `+0x0c`): goes to MIDI out (B1), unless the event byte `+3` has bit 1 set in the "MIDI > ArpSeq" case. It goes to the engine (B2) if Local is On, or if Local is Off with "MIDI > ArpSeq"; with Local Off + "MIDI > Synth" the Arp/Seq does **not** reach the engine.
+
+This matches the four configurations in the user manual (section 16.2.3) exactly; e.g. Local Off + MIDI > ArpSeq makes the keyboard a pure MIDI controller.
+
+**Input C = notes with a source byte** (`0x081602d4(router, on, note, velocity, src)`, `src` stored in `+0x26`). Reached via the thunk `0x08133038`, which the start-up code (`0x081478a8`) installs as the note delegate (`+0x04`) of the **MIDI input dispatcher** object `0x1000a524` (constructor `0x081595b0`, vtable `0x081aed88`, method `0x08159494` switches on the status byte `0x80/0x90/0xA0/0xB0/0xD0/0xE0/0xF0…`). Note on/off from MIDI arrive with **`src = 1`** (`on = velocity != 0`).
+
+| Local | Seq/Synth | `src = 0` (local) | `src != 0` (external MIDI) |
+|---|---|---|---|
+| On | MIDI > Synth | Arp/Seq → MIDI out → engine | engine only |
+| On | MIDI > ArpSeq | MIDI out → Arp/Seq → engine | Arp/Seq → engine |
+| Off | MIDI > Synth | Arp/Seq → MIDI out | engine only |
+| Off | MIDI > ArpSeq | MIDI out only | Arp/Seq → engine |
+
+(`→` = next target only if the previous one did not consume the event. "Connected" flag `+0x29` = treat as MIDI > ArpSeq.) The external column matches the manual as well: with "MIDI > ArpSeq" incoming notes drive the Arp/Seq, otherwise they go straight to the engine.
+
+## Knob Send CC
+- `0x0816c72c(obj, on)` with `obj = 0x1000b9a8` switches a state in `obj` (bit in `obj+0x598` selected by `obj+0x14c`, plus a call to `obj+0x148` vtable `+0x10`). Hypothesis: this is the enable switch for the knob CC output.
+- It is called with **`on = 1` if Knob Send CC is on or Local Control is off**, otherwise with 0:
+  - listener `0x0816534c`, case id 7 (`0x0816554c`): Knob Send CC on → 1; else Local off → 1; else → 0.
+  - case id 6 (`0x081654b0`): Local off → 1; Local on and Knob Send CC on → 1; Local on and Knob Send CC off → no call.
+  - same logic at `0x08169e10` (inside a larger function, context open).
+  - Both cases first read **`MNF_Edit` param 40** (interface `*(0x081ad7f8)` = `0x1000b58c`, see below) and do nothing if it is set, i.e. (hypothesis) while MiniFreak V is connected.
+- So with Local Control **Off**, the knobs send CCs even if Knob Send CC is off. That makes sense: otherwise the panel would do nothing at all. Not checked on the device yet.
+
+## Parameter group interfaces of the synth object
+The synth object `0x1000a648` implements one small interface per parameter group at `+0xf10…+0xf48` (vtables `0x081acec8 + 0x18*k`, each with `+0x08` = set, `+0x0c` = get, offset-to-top in front):
+
+| Offset | Object | Group (from the log string of the getter) |
+|---|---|---|
+| `+0xf10` | `0x1000b558` | `Preset::get(eFXParams)` |
+| `+0xf14` | `0x1000b55c` | `Preset::get(eCtrlParams)` |
+| `+0xf18` | `0x1000b560` | `Preset::get(eSeqParams)` |
+| `+0xf1c`/`+0xf20` | `0x1000b564`/`0x1000b568` | `eSeqStepParams` |
+| `+0xf24`/`+0xf28` | `0x1000b56c`/`0x1000b570` | `eSeqAutomParams` |
+| `+0xf2c` | `0x1000b574` | `Preset::get(eShaperParams)` |
+| `+0xf38` | `0x1000b580` | **`Settings`** (pointer at `0x081ad814`) |
+| `+0xf44` | `0x1000b58c` | **`MNF_Edit`** (pointer at `0x081ad7f8`) |
+| `+0xf30`, `+0xf34`, `+0xf3c`, `+0xf40`, `+0xf48` | | not identified |
+
+Host IDs (`group << 12 | index`), from the "get value by ID" function `0x08133418`: 1 = synth, 2 = FX, 3 = shaper, 4 = ctrl, 5 = seq, 6 = seq step, 7 = array at synth `+0x6a` (unknown), 8 = seq automation, 9 = settings.
+
+## `MNF_Edit` (edit / UI state parameters)
+- 51 `int16` values at `synth + 4` (ids 0–50, `cmp #0x32`). Get `0x08133120`, set **`0x08139990`** (vtable `0x081ad000`); SetEdit stores the value and calls listeners via the global object table (`+0x48` → `0x081698dc`, …). The inlined copy in `0x0813a310` (below) shows the full list: `+0x48` → `0x081698dc`, `+0x24` → `0x08160f7c`, `+0x18` → `0x0819d55c`, `+0x0c` → `0x0815d5b8`, `+0x08` → router `0x08160418`.
+- **Edit param 40** is written by `0x0813a310(state)`, a callback installed at `0x08145a88` (next to the host link setup): `state == 0` → 40 = `0x7fff`; `state == 1` → resets the host connection object `0x100048b0` (`+0` = 0, `+0x30` = 0), calls `0x0814beb4` and `0x08149ea8`, and sets 40 = 0; other states → 0. Readers: only the two Knob Send CC cases (`0x081654ba`, `0x08165556`) and, via the listener, router flag `+0x29`.
+- **Hypothesis: edit param 40 = "MiniFreak V connected".** It fits the manual ("incoming CCs are ignored while connected to MiniFreak V") and the host link, but the meaning of `state` is not proven yet.
 
 ## `GetParamFlags` at `0x0813c8cc`
 A switch (`tbb` at `0x0813c8d6`) over param 1–223. The return value is a constant or a byte from the table `0x081ac120`. The values per parameter are in `synth_params_5_0_1.md`.
