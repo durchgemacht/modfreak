@@ -126,7 +126,8 @@ So every parameter except those with flag `0x10` reaches the CM7 halved. The two
 | | | | 207 Filter FM * | 79 |
 
 **Checked against the MIDI implementation chart in the official user manual (section 16.2.5):** all CCs that the manual lists for synth parameters match this table exactly (Glide, OSC 1/2 Tune/Wave/Timbre/Shape/Volume, Cutoff, Resonance, VCF Env Amt, Velocity Env Mod = param 198, Cycling Env Rise/Fall/Hold and Rise/Fall Shape, ADSR, LFO 1/2 Rate, M1/M2). Free and synced LFO rate share one CC.
-- **Undocumented:** param 207 (Filter FM) → **CC 79** is in the firmware table but not in the manual.
+- **Undocumented:** param 207 (Filter FM) → **CC 79** is in the firmware table but not in the manual. Explanation (user manual, section 9.1 "MiniFreak 49 mode"): **Filter FM is a feature of the newer MiniFreak 49** (49 full-size keys, pitch and mod wheels, dedicated bipolar FILTER FM knob: centre = off, clockwise = osc 2 modulates the filter, counter-clockwise = osc 1). The manual also lists Stereo Spread for the 49 (probably param 208 Pan / FX "Stereo", not checked). The 37-key model has no such knob, so CC 79 cannot be tested on it. **The 5.0.x firmware therefore serves both models**; how it detects the model is still open (candidate: setting `0x1f` "HW UI", unverified).
+- **Device test (2026-12-16):** Cutoff → `Bn 4A`, Reso → `Bn 47`, Env → `Bn 18`, Velocity (Velo > VCF) → `Bn 5E`, i.e. CC 74 / 71 / 24 / 94 as in the table.
 - **Not in this table:** Mod Wheel (CC 1), Sustain (CC 64), the FX CCs 22–23, 25–31, Seq Gate (115) and Spice (116). They are not synth parameters (FX uses `Preset_set_FX`), so they must be sent elsewhere.
 - The manual names a setting "Knob Send CC" (Utility > MIDI). The check `*(0x10001100) & 0x0c` is **not** this setting (see "Change context flags" below). "Knob Send CC" (setting id 7) works through a separate switch, see "Knob Send CC" below.
 - The manual also says that incoming CCs are ignored while the MiniFreak is connected to MiniFreak V. This fits the host connection object `0x100048b0` (connected byte `+0`) described below; the check itself is not found yet.
@@ -247,6 +248,69 @@ This matches the four configurations in the user manual (section 16.2.3) exactly
 
 (`→` = next target only if the previous one did not consume the event. "Connected" flag `+0x29` = treat as MIDI > ArpSeq.) The external column matches the manual as well: with "MIDI > ArpSeq" incoming notes drive the Arp/Seq, otherwise they go straight to the engine.
 
+## MIDI output object (`0x10008db4`) and the output channel
+Found while preparing mod 003 (MIDI channel shortcut), 2026-12-16.
+
+- vtable `0x081ac924`; second interface at `obj+8` (vtable `0x081ac940`), which the router uses for input B (Arp/Seq output). Initialised in the start-up code at `0x08147946…0x08147984`; the word at `+0x28` is set to `0x00010100`.
+- Fields: **`+0x28` = output channel 0–15**, `+0x29` / `+0x2a` = enable bytes of the two outputs (probably USB / DIN, set from "MIDI To"), `+0x2b` = Program Change on/off.
+- **SetSetting id 1 (Output Channel)** at `0x08134804`: `channel = (value*16 + (value<0 ? -7 : 7)) >> 15`, stored as a byte at `+0x28`. So the setting is **not stored as 0–15** but scaled to the int16 range (channel n ≈ `n * 0x800`). Which exact value the Utility menu writes is still open.
+- id 3 (MIDI To) uses `(value*4 …) >> 15` (0–3) and a `tbb` to set `+0x29`/`+0x2a`; id `0x24` (Program Change) sets `+0x2b = (value != 0)`.
+- **Every note sent uses `+0x28`:**
+  - keyboard path (input A, slot A1): method vtable `+0x08` = `0x0813b268`, status `0x80 | ch` (off) or `0x90 | ch` (on), then calls output `+0x18` (if `+0x29`) and `+0x20` (if `+0x2a`).
+  - Arp/Seq path (input B, slot B1): method `0x0813a588` on `obj+8` reads `[this+0x20]` = `obj+0x28`; it also handles events with several notes (count at event `+0x35`).
+  - `0x0813a4ec` (vtable `+0x10`) builds `0xA0 | ch` / `0xD0 | ch` (poly / channel aftertouch) from the same byte.
+- **Conclusion:** changing setting 1 changes the channel for keyboard, Arp and Seq notes alike. No separate sequencer channel was found.
+
+## Keyboard keys (`0x081344e4`) and the key event handler (`0x08144a5c`)
+- `0x081344e4(kbd, key, velocity, on)` (vtable entry `0x081ad3a0`): `key` = 0–36 (**37 keys**, `cmp #0x24`). On note-on: `note = key + 12*octave + 0x30` (octave byte at `kbd+0x29`), stored per key at `kbd+4+key`; note-off reuses the stored note, so an octave change while a key is held cannot hang notes. Then calls router input A `0x081601dc` with `{note, velocity, on}`.
+- `0x08144a5c(ui, event)` (called from `0x081452ea`): the UI-level key handler. Event bytes: `+2` = key, `+3` = velocity, `+4` = on. It contains an inlined copy of `0x081344e4` (devirtualised, compares the vtable entry against `0x081344e5`).
+  - It first checks **mode bits in `ui+0x538`** (a 32-bit bitset of active UI handlers; each handler object has its id at `+4`, bit cleared at `0x08142054`): bit 21 → special branch (below); bit 24 clear → no note at all.
+  - **Bit 21 branch (`0x08144af2`) = User Scale edit:** on note-on it reads settings `0x13…0x1e` (12 settings without menu entry = the 12 notes of the user scale), toggles setting `0x13 + key % 12` via the Settings interface (`0x081331e8` get / `0x081348ac` set, value `0x7fff`) and then continues to the normal note path. This is a working example of "a key press changes a setting", the same pattern mod 003 needs.
+  - No read of the Shift state was found in this handler.
+
+## Panel controls and the built-in combo engine
+- `0x0814499c(ui, id, value)` (vtable `0x081acdcc` + `0x10`, class constructor `0x081a7124`): handles **every panel control, ids 0–181** (`cmp #0xb5`). Stores the current value as int16 at **`ui + 0x60c + 2*id`**, then calls the combo engine.
+- `0x08143864(combo = ui+4, id, &out)` = **combo engine**: keeps a bitset of the controls that are held (182 bits), compares it against up to **58 combos** (`0x18` bytes each from `combo+0x30`: required-controls mask) and returns the combo id from the definition table.
+- **Combo definition table `0x081b83e4`** (pointer at `ui+0x30` = `combo+0x2c`), 10-byte entries `{u8 combo_id, pad, u16 ctrl_a, u16 ctrl_b, u16 0xb6 (end), u8 count = 2, pad}`, 58 entries (ids 0–57). All combos are two panel controls; **no combo uses keyboard keys.**
+  - Control **39** is the first control in 41 of the 58 combos → **very likely Shift.** Control 33 appears in 13 combos (a second modifier, not identified), 31, 32, 40, 41, 48, 74, 75, 77 a few times.
+  - **Seq step buttons = control ids 55–70** (`0x37…0x46`): at least 12 places compute `id − 0x37` and check `≤ 15`, e.g. `0x08131bbc` (test bit in a 16-bit "steps held" mask at `obj+8`), `0x081342a4` (clears the bit on release; event `{u16 id, u8 state}` with `state` at `+2`), `0x0814454c` (UI dispatcher). That step 1 = id 55 … step 16 = id 70 in panel order is assumed, not proven. No combo in the table uses ids 55–70, which fits the device test (Shift + step does nothing).
+- Combo dispatch: `0x08144a5c`'s sibling `0x0814499c` calls `0x081431b8(obj = *(ui+0x604), {u8 combo_id, u16 ctrl, u8 consumed})` when a combo is recognised. It offers the combo to the active UI layers (bitset `obj+0x598`, each layer at its own offset, e.g. `+0x1dc`, `+0x284`, `+0x2d0`, `+0x358`) and finally to the default handler **`0x08164020`** (`tbb` over `combo_id − 3`, 0x36 cases). The combo count 58 is hard-coded (`cmp #0x3a`) and the masks live in RAM, so adding a Shift + step combo to the table would be invasive; hooking `0x0814499c` for ids 55–70 while Shift is held looks simpler (to be decided in section 2).
+- So "Shift + keyboard key" cannot be added to this table: keyboard keys are not panel controls. Mod 003 has to hook the key path and read the Shift state itself (e.g. `ui + 0x60c + 2*39` = `ui + 0x65a`, not verified yet; no existing constant read of `+0x65a` was found).
+- Open: address of the `ui` instance, whether the value at `ui+0x65a` really is the held state of Shift (pressed ≠ 0?).
+
+### Device tests for mod 003 (2026-12-16, original 5.0.1)
+- **Shift + key, sequencer off:** plays the note normally, nothing else changes (display, LEDs, settings), normal note on/off on MIDI out. Low, middle and high keys behave the same. So Shift + key is free.
+- **Shift + key, sequencer on:** the key transposes the sequence exactly as without Shift; with Shift held, a small pop-up "Seq Transpose +/-x semi-tone" appears in the display. Shift adds only this display hint, no function of its own (the transpose code was not found in `0x08144a5c`; probably in the Arp/Seq object, which gets the notes first).
+- **Shift + seq step button 1–16:** tested in all modes (Off, Arp, Seq): **no function**, nothing happens. Free for a mod. Step buttons are panel controls (ids not known yet), so they go through `0x0814499c` / the combo engine, not through the key path.
+- **Output Channel menu:** values 1–16 only (no "Off"/"All"). Set to 5: keyboard notes **and** Arp/Seq notes go out on channel 5 (confirms the code analysis above).
+- **Changing Output Channel in the menu while the sequencer plays:** the output simply switches to the new channel; **no extra note-off** (and no All Notes Off) is sent on the old channel. A note that started on the old channel gets its note-off on the new channel, so external gear can hang. Mod 003 must at least not be worse than this; sending All Notes Off on the old channel would be an improvement.
+
+### Mod 003 design (section 1 result, 2026-12-16)
+- **Combo engine return values** (`0x08143864`): 0 = control is not combo-capable (bit not in `combo+0x5d4`) or no combo matched (the control stays in the held set); 4 = a combo is complete (combo id stored at `combo+0x28`, the control is removed from the held set); a third path stores a value through the out pointer and returns 1 (control belongs to the combo that is currently active). `0x0814499c` sends 4 to `0x081431b8` (combo dispatch) and 1 to `0x08143f14`; for anything else, and if the dispatch did not consume the combo, it falls through to the normal control path (`0x081446a0`, `0x08163d24`).
+- **Button values:** in the event `{u16 id, s16 value}` a release has value 0 (e.g. `0x0814454a`: step ids with low byte of value == 0 → release handling at `0x08144644`). Press = non-zero (exact value not checked).
+- **Value encoding of the channel setting:** every reader in the firmware decodes setting 1 (and 0) as `(v*16 ± 7) / 32768`, the display adds 1 (`0x08178d08` for id 0, same pattern at `0x0817937a`). So channel n (0–15) is any `v` in `[2048n, 2048n+2047]`. The exact value the menu writes is not known; **the mod writes the bucket centre `2048n + 1024`**, which also decodes correctly if something computes `round(v*15/32767)`.
+- **Planned hook (v1):** replace the `bl 0x08143864` at **`0x081449c4`** inside `0x0814499c` with a `bl` to a wrapper in a code cave. At that point `r0 = ui+4`, `r1 = id`, and the control's value has already been stored at `ui+0x60c+2*id`. The wrapper:
+  1. if `55 ≤ id ≤ 70` and `*(s16*)(ui+0x60c+2*id) != 0` (step pressed) and `*(s16*)(ui+0x65a) != 0` (control 39 = Shift held):
+     set setting 1 to `2048*(id−55) + 1024` via `0x081348ac(0x1000b580, 1, value)` (the Settings interface call that the User Scale editor uses at `0x08144b8e`; it ends in SetSetting `0x081346b0`, so MIDI out, menu and host are updated);
+  2. restores `r0–r2` and tail-calls the original `0x08143864`.
+  The original code then runs unchanged. Since Shift + step does nothing in the original firmware (device test), the mod only adds a side effect and does not have to swallow the press or the release.
+- To verify on the device after flashing: step n → channel n (order of ids 55–70), menu shows the new channel, the channel survives a power cycle (does `Settings::set` mark the settings for saving?), Shift alone and step alone behave as before, MiniFreak V shows the new value.
+- Next: section 2 = find a code cave in the CM4 image and test a trampoline.
+
+### Code cave search (mod 003 section 2, 2026-12-16)
+- `build_mnf.py` can only replace bytes inside the image (same length). Long runs of `00`/`FF` inside the CM4 image were checked:
+  - `0x081b985c…`, `0x081b98a0…`, `0x081b9c8c…`: inside the **`.data` initial values** (`0x081b9694…0x081b9ce0`, copied to `0x10000000` at start-up), so in use.
+  - `0x081ad712`, `0x081af14a`, `0x081afa02`, `0x081b0bd6`, `0x081b0d02`, `0x081b738e`, `0x081b8e80`: parts of tables (e.g. `0x081b0d02` is inside the CC table, where `FF` = "no CC").
+  - **No usable cave inside the image.** The 32 zero bytes after the length field (`0x99ce0…0x99d00` in the file) are too small for the wrapper (52 bytes, see below) and it is unknown whether the updater writes them at all.
+- **The `.data` initial values are the last thing in the image** (they end exactly at the length `0x99ce0` = `0x081b9ce0`). Code appended after `0x081b9ce0` does not overlap anything.
+- **Nothing in CM4 or CM7 refers to flash after `0x081b9ce0`** (no aligned literal in `0x081b9ce0…0x081fffff`; the few raw hits were instruction encodings).
+- **The CM4 never touches the flash controller** (no literal `0x52002000…0x520021ff`), so it cannot write internal flash at run time; littlefs must live on external storage. The CM7 uses `FLASH` only for the latency setting (see `firmware_format.md`). So only the updater writes this area.
+- Flash geometry (inferred, 2026-12-16): the firmware reads `DBGMCU_IDCODE` (`0x5C001000`) only for the silicon revision (`>> 16`, compared with `0x1000`/`0x2000`, HAL style), never for the device id, and does not read the flash size register. Indirect evidence: dual core (CM4 + CM7, HSEM), CM4 stack in D2 SRAM via the `0x10000000` alias, CM4 code in bank 2 at `0x08120000` with bank 2 starting at `0x08100000` → STM32H745/747/755/757 with 2 MB flash. All of these have **128 KB sectors**. Not confirmed by reading the chip marking. `0x081b9ce0` is in the sector `0x081a0000…0x081bffff`, which the firmware itself occupies, so ~25 KB (`0x6320` bytes) after the image are in a sector that nothing else can use.
+- **Wrapper draft assembled** with `clang -target thumbv7em-none-eabi` (Apple command line tools): 52 bytes (48 code + 1 literal `0x1000b580`). The two branches to fixed addresses (`bl 0x081348ac`, `b.w 0x08143864`) have to be encoded for the final address; `clang` alone cannot link to absolute addresses (no `ld.lld`), so the encoding is computed by the build tool.
+- **Padding rule** checked on all 16 original CM4/CM7 images (2.0.0–5.0.1): payload size = `round_up(length + 8, 32)`, filled with zeros (fx/UI images have no padding).
+- **`tools/build_mnf.py` extended (2026-12-16):** `"append": true` patches add bytes at the image end (length field, padding and XOR updated, limit = next 128 KB boundary); hex strings accept `{bl 0x…}`, `{b.w 0x…}`, `{word 0x…}` tokens, encoded for their final address. Checks: mods 001/002 rebuild byte-identical to the tested builds; the branch encoder reproduces all 7631 `bl`/`b.w` instructions of the CM4 image; a trampoline test build (`bl 0x081b9ce0` at `0x081449c4`, appended `b.w 0x08143864`) disassembles as intended; 7 invalid patch files are rejected.
+- **Plan:** grow the CM4 image by appending the wrapper at `0x081b9ce0` (update the length field at header offset 8, keep the payload a multiple of 32 bytes, recompute the XOR byte). `info.json` holds no sizes or hashes. **Risk: a longer image has never been tested** (the bootloader might limit the size). Recovery paths stay the same.
+
 ## Knob Send CC
 - `0x0816c72c(obj, on)` with `obj = 0x1000b9a8` switches a state in `obj` (bit in `obj+0x598` selected by `obj+0x14c`, plus a call to `obj+0x148` vtable `+0x10`). Hypothesis: this is the enable switch for the knob CC output.
 - It is called with **`on = 1` if Knob Send CC is on or Local Control is off**, otherwise with 0:
@@ -254,7 +318,8 @@ This matches the four configurations in the user manual (section 16.2.3) exactly
   - case id 6 (`0x081654b0`): Local off → 1; Local on and Knob Send CC on → 1; Local on and Knob Send CC off → no call.
   - same logic at `0x08169e10` (inside a larger function, context open).
   - Both cases first read **`MNF_Edit` param 40** (interface `*(0x081ad7f8)` = `0x1000b58c`, see below) and do nothing if it is set, i.e. (hypothesis) while MiniFreak V is connected.
-- So with Local Control **Off**, the knobs send CCs even if Knob Send CC is off. That makes sense: otherwise the panel would do nothing at all. Not checked on the device yet.
+- So with Local Control **Off**, the knobs send CCs even if Knob Send CC is off. That makes sense: otherwise the panel would do nothing at all.
+- **Confirmed on the device (2026-12-16, MiniFreak V closed, Cutoff knob):** Local On + KSC On → CC sent; Local On + KSC Off → nothing; Local Off + KSC On → sent; **Local Off + KSC Off → sent**. MIDI Seq/Synth was left at its normal value (not involved in the code).
 
 ## Parameter group interfaces of the synth object
 The synth object `0x1000a648` implements one small interface per parameter group at `+0xf10…+0xf48` (vtables `0x081acec8 + 0x18*k`, each with `+0x08` = set, `+0x0c` = get, offset-to-top in front):
