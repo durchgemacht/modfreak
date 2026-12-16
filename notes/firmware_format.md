@@ -1,6 +1,6 @@
 # Update package and file format (MiniFreak)
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 As of 2026-12-11. Checked against all 49 MiniFreak images (7 versions × 7 images).
 

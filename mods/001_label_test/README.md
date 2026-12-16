@@ -1,6 +1,6 @@
 # Mod 001: label test ("Mod Test 1")
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 **Purpose:** find out whether the MiniFreak accepts a modified image. If it does, the way is open for mods.
 

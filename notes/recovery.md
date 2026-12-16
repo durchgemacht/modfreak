@@ -1,6 +1,6 @@
 # Recovery: how to rescue a MiniFreak
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 Research as of 2026-12-11. The sources are forum reports by users. The official Arturia support articles could not be fetched by Claude (HTTP 403), so read them yourself in a browser if needed.
 

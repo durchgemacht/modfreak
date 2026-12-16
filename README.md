@@ -8,7 +8,7 @@ Reverse-engineering notes, tools and small mods for the firmware of the **Arturi
 >
 > **Copyright:** the MiniFreak firmware and its graphics are © Arturia. This repository contains **no Arturia firmware**: only my own notes, tools and patch descriptions. To use the tools you need the official firmware package from Arturia.
 >
-> **Flashing modified firmware is at your own risk.** It can leave the device unusable. Two recovery paths worked on my unit (see [notes/recovery.md](notes/recovery.md)), but there is no guarantee they work for you.
+> **Flashing modified firmware is at your own risk and may void your warranty.** It can leave the device unusable. Two recovery paths worked on my unit (see [notes/recovery.md](notes/recovery.md)), but there is no guarantee they work for you.
 
 ## What is known so far
 - **Update package:** a `.mnf` file is an uncompressed ZIP with `info.json` and 7 images. Every image has a 64-byte header; byte 1 is an XOR over the payload. No encryption, **no signature**: a modified image with a recomputed XOR sum is accepted. → [notes/firmware_format.md](notes/firmware_format.md)
@@ -77,4 +77,4 @@ Copyright (C) 2026 durchgemacht
 ## Credits
 Analysis, tools and documentation were developed together with **Claude** (Anthropic) as co-author.
 
-Arturia, MiniFreak, MiniFreak V and MicroFreak are trademarks of Arturia; the firmware is © Arturia. This project is not affiliated with or endorsed by Arturia.
+Arturia, MiniFreak, MiniFreak V and MicroFreak are trademarks of Arturia; the firmware is © Arturia. This project is not affiliated with or endorsed by Arturia. Flashing modified firmware is at your own risk and may void your warranty.

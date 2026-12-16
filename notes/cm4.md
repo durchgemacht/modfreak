@@ -1,6 +1,6 @@
 # CM4 (controls, presets, parameters), firmware 5.0.1
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 Image: `0_main_CM4_@08120000.bin` (extracted with `tools/extract_for_ghidra.py`), load address **`0x08120000`**. All addresses were checked by disassembly (`tools/disasm.py`), except where marked "hypothesis".
 

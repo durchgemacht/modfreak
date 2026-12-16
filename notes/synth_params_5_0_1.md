@@ -1,6 +1,6 @@
 # MiniFreak 5.0.1 – synth parameters (eSynthParams)
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 Generated automatically by `tools/param_names.py` from the CM4 image.
 Names from the table at `0x081b259c`. Flags: `0x10` = value passed to the CM7 unchanged, `0x08` = value halved, other values not yet understood.

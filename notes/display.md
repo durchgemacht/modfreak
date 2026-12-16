@@ -1,6 +1,6 @@
 # Display: who draws what? (as of 2026-12-15)
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 Reason: mod request "make the display of Volume 1/2 (param 10/20) easier to read".
 

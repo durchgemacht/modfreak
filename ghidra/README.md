@@ -1,6 +1,6 @@
 # Loading MiniFreak images into Ghidra
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 Ghidra needs the firmware images **without** the 64-byte Arturia header and without padding.
 Produce them yourself with `tools/extract_for_ghidra.py` from the official firmware package (not included in this repository). The script also checks the XOR checksum, the length field and the reset vector.

@@ -1,6 +1,6 @@
 # Mod 003: MIDI output channel via Shift + seq step
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 **Purpose:** hold **Shift** and press **seq step button n** (1–16) to set the **MIDI output channel** to n. It is a shortcut for Utility > MIDI > Output Channel: the same setting is changed and then saved (like confirming the menu value with the encoder press), so the menu shows the new value and it survives a power cycle. Only the output channel is changed, not the input channel.
 

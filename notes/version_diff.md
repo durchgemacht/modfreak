@@ -1,6 +1,6 @@
 # Version diffs
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 Contents: [4.0.1 → 5.0.0](#version-diff-401--500) (feature release), [5.0.0 → 5.0.1](#version-diff-500--501) (bug fix).
 

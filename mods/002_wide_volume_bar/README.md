@@ -1,6 +1,6 @@
 # Mod 002: wider volume bar on the osc page
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 **Purpose:** the vertical volume bar on the right of the oscillator page (param 10/20) is hard to read. Cause: it is only **3 pixels wide**. With a 1-pixel border on the left and right, only 1 pixel remains for the fill. First mod that changes **code** (not just text).
 

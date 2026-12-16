@@ -1,6 +1,6 @@
 # Mod 003b: diagnostic, which press path do the panel buttons use?
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 **Purpose:** a temporary test build for mod 003. Mod 003 v1 and v2 hooked call sites that the panel buttons do not use (details in `notes/cm4.md`, "Correction (2026-12-16)"). The button press function `0x081434b4` has four candidate callers besides the keyboard path. This build redirects all four. When a **seq step button** is pressed (without Shift), the output channel is set to a marker that tells which caller was used.
 

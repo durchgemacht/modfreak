@@ -1,6 +1,6 @@
 # CM7 (audio engine), firmware 5.0.1
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 Image: `1_main_CM7_@08000000.bin` (extracted with `tools/extract_for_ghidra.py`), load address `0x08000000`. All addresses were checked in the image by disassembly (`tools/disasm.py`), except where marked "hypothesis".
 

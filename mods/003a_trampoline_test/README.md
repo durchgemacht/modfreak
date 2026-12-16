@@ -1,6 +1,6 @@
 # Mod 003a: trampoline test (preparation for mod 003)
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 **Purpose:** a test with **no visible change**. Mod 003 (MIDI output channel via Shift + seq step) needs new code. There is no free space inside the CM4 image, so the new code is **appended** to the image. This test checks the technique with code that does nothing:
 

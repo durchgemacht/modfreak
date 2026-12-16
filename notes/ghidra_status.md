@@ -1,6 +1,6 @@
 # Ghidra project: status and lessons learned
 
-> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here.
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 Project: a local Ghidra project `MiniFreak_5_0_1` (Ghidra 12.2 via Homebrew, not included in this repository). Setup instructions are in `ghidra/README.md`.
 
