@@ -53,12 +53,14 @@ Checked (2026-12-16, v7):
   Further device tests (2026-12-16): **not persistent**, the channel set with Shift + step is lost after a power cycle (open). Step touched before Shift, then released while Shift is held: behaves as without Shift (ok). Seq hold view without Shift and Shift + another step: ok. Channel change while the sequencer runs: ok (hanging notes on external gear not checked; expected as in the original). MiniFreak V has no display of the hardware MIDI output channel.
   Cause of the missing persistence: the original firmware saves settings only when the menu value is confirmed with the encoder press (turning alone, or leaving the menu, does not save; device test). The Settings call only changes the live value.
 - **v7 (SHA-256 `456788cf…`):** like v6, plus a call of the settings save routine right after the change (see "How it works").
-  **Flashed (2026-12-16): the channel set with Shift + step survives a power cycle.**
+  **Flashed (2026-12-16): the channel set with Shift + step survives a power cycle.; all other test points ok.**
 
-## Not proven yet (the device test shows it)
-- The stored value of Shift is ≠ 0 while it is held and 0 when released. (Slot 1 stores the value the caller passes; a press is assumed to pass a non-zero value, as in the inlined copy `0x081a7e24`.)
-- ~~The channel survives a power cycle~~ **Yes** with v7 (device test 2026-12-16; v6: no).
-- Saving from the button handler has no side effects (the save writes the whole settings block to the file system, as the menu does; the call takes place in the UI task during the press).
+## Device test results (v7, 2026-12-16)
+All points of the test procedure below were checked on the device and behaved as expected:
+- Shift is detected while held and not after release (Shift + step changes the channel, a step alone does not).
+- Step n → channel n; the normal step action is skipped in Arp and Seq mode; normal step use, hold view and other Shift combos are unchanged.
+- The channel survives a power cycle (v6: no). Other settings and the current preset are unchanged after the restart.
+- No noticeable delay on Shift + step, no stutter of a running sequencer during the save.
 
 ## Known limitation
 Like a channel change in the original menu, the switch sends no note-off on the old channel. A note that is held (or played by the sequencer) while the channel changes gets its note-off on the new channel, so external gear may keep it hanging. Possible later extension: All Notes Off on the old channel.
