@@ -321,7 +321,8 @@ Found while preparing mod 003 (MIDI channel shortcut), 2026-12-16.
 | 5.0.0.2765 | `0x099cd8` | `0x081b9cd8` | `0x080d48` | `0x08080d48` |
 | 5.0.1.2787 | `0x099ce0` | `0x081b9ce0` | `0x080d48` | `0x08080d48` |
 
-The CM4 grew by about 21 KB from 2.0.0 to 5.0.1, and by 8 bytes from 5.0.0 to 5.0.1. The CM7 even crossed a 128 KB boundary (`0x08080000`) with 5.0.0. The load addresses and the CM4 reset vector (`0x08123771`) never changed. A CM4 that is 4 bytes longer than 5.0.1 is far inside what the official updates already did. Recovery paths stay the same.
+The CM4 grew by about 21 KB from 2.0.0 to 5.0.1, and by 8 bytes from 5.0.0 to 5.0.1. The CM7 even crossed a 128 KB boundary (`0x08080000`) with 5.0.0. The load addresses and the CM4 reset vector (`0x08123771`) never changed. A CM4 that is 4 bytes longer than 5.0.1 is far inside what the official updates already did.
+- **Device test 2026-12-16 (`mods/003a_trampoline_test`): successful.** A CM4 image 4 bytes longer than the original was accepted, the hook at `0x081449c4` into code appended at `0x081b9ce0` runs on every panel event, and the device behaves exactly as before. The append technique works. Recovery paths stay the same.
 
 ## Knob Send CC
 - `0x0816c72c(obj, on)` with `obj = 0x1000b9a8` switches a state in `obj` (bit in `obj+0x598` selected by `obj+0x14c`, plus a call to `obj+0x148` vtable `+0x10`). Hypothesis: this is the enable switch for the knob CC output.

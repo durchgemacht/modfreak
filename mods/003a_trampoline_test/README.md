@@ -47,3 +47,9 @@ Checked (2026-12-16):
    - play a few notes, start/stop the sequencer.
 4. Optional: check in the menu that the firmware version is still shown normally.
 5. Back: flash the original `.mnf` (or keep the test firmware; it behaves like the original).
+
+## Result (2026-12-16): **successful**
+- Flashed on the device with MiniFreak V ("upload from file"). The update was accepted and completed; **a CM4 image longer than the original works.**
+- The device starts and runs normally.
+- Knobs, encoder, buttons, Shift combos, seq step buttons (alone and with Shift), notes and the sequencer all behave as before. Every one of these passes through the hook, so **code appended after the original image end runs**, and the `bl`/`b.w` encodings of `build_mnf.py` are correct on the device.
+- Test steps 1–4 passed. This is the basis for mod 003.
