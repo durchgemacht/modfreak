@@ -16,6 +16,7 @@ Reverse-engineering notes, tools and small mods for the firmware of the **Arturi
 - **CM4 → CM7:** each of the 224 synth parameters is written into shared memory (SRAM4), where the audio engine reads it. All parameter numbers and names are mapped. → [notes/cm4.md](notes/cm4.md), [notes/cm7.md](notes/cm7.md), [notes/synth_params_5_0_1.md](notes/synth_params_5_0_1.md)
 - **Display:** the CM4 sends compact drawing and widget commands over UART; the display controller only renders them. Position and size of elements are therefore decided in the CM4, which makes display mods possible without touching the display controller. → [notes/display.md](notes/display.md)
 - **4.0.1 → 5.0.0:** 8 more synth parameters (216 → 224: Filter FM, Pan, 15 matrix "MxCtrl" values). Also new: "Stereo"/"Stereo Distrib" in FX, matrix user destinations in Ctrl, and preset format 15 → 23. → [notes/version_diff.md](notes/version_diff.md)
+- **Panel buttons and settings:** button presses and releases go through two UI methods in the CM4 (hookable for mods); global settings (MIDI channels, Local Control, …) live in RAM and are saved to the file system as one block only when confirmed (e.g. the menu's encoder press). The MIDI router follows the manual's Local Control / MIDI Seq/Synth table exactly. → [notes/cm4.md](notes/cm4.md)
 - **5.0.0 → 5.0.1:** only the CM4 changed functionally. The fix is in converting presets from older formats; CM7, FX and the UI controllers differ only in build number and date. → [notes/version_diff.md](notes/version_diff.md)
 
 ## Mods
@@ -25,6 +26,9 @@ Mods are distributed as **patch files** (`patch.json`), never as modified firmwa
 |---|---|---|
 | [001_label_test](mods/001_label_test/README.md) | Renames the menu label "FW version" to "Mod Test 1". Proof that modified firmware is accepted. | tested on the device |
 | [002_wide_volume_bar](mods/002_wide_volume_bar/README.md) | Makes the volume bar on the oscillator page 6 instead of 3 pixels wide, so it is easier to read. | tested on the device |
+| [003_midi_ch_shortcut](mods/003_midi_ch_shortcut/README.md) | **Shift + seq step 1–16** sets the MIDI output channel 1–16 and saves it (survives a power cycle). The normal step action of that touch is skipped. | tested on the device |
+| [003a_trampoline_test](mods/003a_trampoline_test/README.md) | Test only: appends code to the CM4 image (longer image), no visible change. | tested on the device |
+| [003b_path_diagnostic](mods/003b_path_diagnostic/README.md) | Test only: found the code path of the panel buttons (a step press sets a marker channel). | tested on the device |
 
 All mods are for firmware **5.0.1.2787** and only change the CM4 image.
 
@@ -54,7 +58,7 @@ Setting up Ghidra for these images: [ghidra/README.md](ghidra/README.md).
 
 ## Safety rules for new mods
 - Only patch the **CM4/CM7** images, **never the ui_\* images**: the bootloader key combination probably depends on them.
-- Keep the length of every change; don't shift code or data.
+- Don't shift existing code or data: change bytes in place, or **append** new code at the end of the image (`"append": true` in `patch.json`, tested with mods 003a/003) and reach it with a redirected `bl`/`b.w`.
 - Check every claim about the code in the disassembly before patching.
 
 ## Open questions

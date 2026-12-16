@@ -38,7 +38,7 @@ Checked (2026-12-16, v7):
 - The wrapper logic was traced by hand for ids 0, 39, 54, 55, 56, 62, 70, 71, 181, without Shift and on release: only ids 55–70 pressed with Shift held set a value (v4: id 70 → channel 1, id 55 → channel 16).
 
 ## History
-- **v1 (2026-12-16, SHA-256 `cab12602…`):** hook at `0x081449c4` in `0x0814499c`. Flashed: the device ran normally, but **the channel did not change**. Cause: `0x0814499c` is only vtable slot 4 of the UI class (`0x081acdcc`) and is not on the hardware button path. The physical buttons arrive through the callback `0x081a7e24` (an inlined copy of slots 1/2: press → `0x081434b4`, release → `0x08144ee8`); the knobs through `0x081a7cc4` (copy of slot 0). The wrapper code itself was never called.
+- **v1 (2026-12-16, SHA-256 `cab12602…`):** hook at `0x081449c4` in `0x0814499c`. Flashed: the device ran normally, but **the channel did not change**. Cause: `0x0814499c` is only vtable slot 4 of the UI class (`0x081acdcc`) and is not on the hardware button path. The next assumption was that the physical buttons arrive through the callback `0x081a7e24` (an inlined copy of slots 1/2), which turned out to be wrong too (see v2). The wrapper code itself was never called.
 - **v2 (SHA-256 `cc6d8568…`):** same wrapper bytes, hook moved to `0x081a7e58` (press path of `0x081a7e24`), tail call to `0x081434b4`. `0x081434b4` takes only `r0`/`r1` (it overwrites `r2`/`r3` before reading them), and `r0 = ui + 4` as in v1, so the offsets `0x608`/`0x656` stay valid.
   Flashed: channel did not change either. `0x081a7e24` turned out to serve only one analog button (id 19, probably the pedal input).
 - **Diagnostic `mods/003b_path_diagnostic`:** showed that the panel buttons use UI vtable slot 1 `0x081453d8`.
