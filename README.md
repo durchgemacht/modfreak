@@ -15,6 +15,7 @@ Reverse-engineering notes, tools and small mods for the firmware of the **Arturi
 - **Hardware:** dual-core STM32H7. The **Cortex-M4** is the "brain" (controls, presets, parameters, display layout), the **Cortex-M7** runs the audio engine with 6 voices. Plus an FX processor (STM32H7) and four STM32G0 controllers (display, panel, touch strips, keyboard).
 - **CM4 → CM7:** each of the 224 synth parameters is written into shared memory (SRAM4), where the audio engine reads it. All parameter numbers and names are mapped. → [notes/cm4.md](notes/cm4.md), [notes/cm7.md](notes/cm7.md), [notes/synth_params_5_0_1.md](notes/synth_params_5_0_1.md)
 - **Display:** the CM4 sends compact drawing and widget commands over UART; the display controller only renders them. Position and size of elements are therefore decided in the CM4, which makes display mods possible without touching the display controller. → [notes/display.md](notes/display.md)
+- **4.0.1 → 5.0.0:** 8 more synth parameters (216 → 224: Filter FM, Pan, 15 matrix "MxCtrl" values). Also new: "Stereo"/"Stereo Distrib" in FX, matrix user destinations in Ctrl, and preset format 15 → 23. → [notes/version_diff.md](notes/version_diff.md)
 - **5.0.0 → 5.0.1:** only the CM4 changed functionally. The fix is in converting presets from older formats; CM7, FX and the UI controllers differ only in build number and date. → [notes/version_diff.md](notes/version_diff.md)
 
 ## Mods
