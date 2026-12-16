@@ -18,7 +18,7 @@ Background and analysis: `notes/cm4.md`, sections "Panel controls and the built-
 
 Because `bl` sets the return address and the appended `b.w` does not change it, the combo engine returns directly to `0x081449c8`, exactly as before. Registers are not touched. The CM4 image grows by 4 bytes (length field `0x99ce0` → `0x99ce4`, payload padded to `0x99d00` bytes as in the original).
 
-The hooked call runs on **every** panel control event (buttons, knobs, encoders), not in the audio path (the audio engine runs on the CM7).
+Assumption at the time: the hooked call runs on every panel control event. **This was wrong** (see the result below).
 
 **File:** `minifreak_5_0_1_mod003a_trampoline.mnf` (SHA-256 `ea0df1a9…7d0e42`), built with:
 ```
@@ -51,5 +51,7 @@ Checked (2026-12-16):
 ## Result (2026-12-16): **successful**
 - Flashed on the device with MiniFreak V ("upload from file"). The update was accepted and completed; **a CM4 image longer than the original works.**
 - The device starts and runs normally.
-- Knobs, encoder, buttons, Shift combos, seq step buttons (alone and with Shift), notes and the sequencer all behave as before. Every one of these passes through the hook, so **code appended after the original image end runs**, and the `bl`/`b.w` encodings of `build_mnf.py` are correct on the device.
+- Knobs, encoder, buttons, Shift combos, seq step buttons (alone and with Shift), notes and the sequencer all behave as before.
 - Test steps 1–4 passed. This is the basis for mod 003.
+
+**Correction (2026-12-16):** the hooked function `0x0814499c` later turned out **not to be on the hardware button path** (mod 003 v1 used the same hook and had no effect; details in `notes/cm4.md`, "Correction (2026-12-16)"). So this test only answers question 1: **a longer CM4 image is accepted and runs normally.** Questions 2 and 3 (appended code runs, branch encodings correct) were answered later by `mods/003b_path_diagnostic` and mod 003 v3, whose appended code demonstrably ran on the device.

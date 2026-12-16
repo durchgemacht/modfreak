@@ -35,6 +35,7 @@ The official 5.0.1 download is a `.zip`. A copy renamed to `minifreak__5_0_1.mnf
 ## Tested on 2026-12-12
 ### 1. Normal path
 The device runs normally. MiniFreak V → Firmware Update → "Upload from file" → `.mnf`. Worked. This path needs working firmware, because the app first sends the device into update mode by command (assumption).
+- Observed later (2026-12-16, mod 003 builds): during the transfer on the normal path **the display stays dark**. The text "MiniFreak Algorithmic Synthesizer" belongs to the button path (start screen, see below), not to the normal path. A dark display during a normal-path update is therefore expected; wait for "Update Successful" and the reboot.
 
 ### 2. Button path (emergency path)
 1. Device off, hold **Shift + Octave down**, switch on. The display shows **"MiniFreak Algorithmic Synthesizer"**, i.e. no dedicated bootloader screen. The buttons were held for about 10 s. The minimum time needed is unknown.
