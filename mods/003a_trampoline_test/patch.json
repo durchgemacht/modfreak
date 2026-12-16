@@ -1,0 +1,10 @@
+{
+  "name": "Test: trampoline into code appended to the CM4 image; the appended code only jumps back, so behaviour is unchanged",
+  "base_version": "5.0.1.2787",
+  "patches": [
+    {"image": "main_CM4", "address": "0x081449c4",
+     "old": "hex:{bl 0x08143864}", "new": "hex:{bl 0x081b9ce0}"},
+    {"image": "main_CM4", "address": "0x081b9ce0", "append": true,
+     "new": "hex:{b.w 0x08143864}"}
+  ]
+}

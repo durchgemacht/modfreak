@@ -309,7 +309,19 @@ Found while preparing mod 003 (MIDI channel shortcut), 2026-12-16.
 - **Wrapper draft assembled** with `clang -target thumbv7em-none-eabi` (Apple command line tools): 52 bytes (48 code + 1 literal `0x1000b580`). The two branches to fixed addresses (`bl 0x081348ac`, `b.w 0x08143864`) have to be encoded for the final address; `clang` alone cannot link to absolute addresses (no `ld.lld`), so the encoding is computed by the build tool.
 - **Padding rule** checked on all 16 original CM4/CM7 images (2.0.0–5.0.1): payload size = `round_up(length + 8, 32)`, filled with zeros (fx/UI images have no padding).
 - **`tools/build_mnf.py` extended (2026-12-16):** `"append": true` patches add bytes at the image end (length field, padding and XOR updated, limit = next 128 KB boundary); hex strings accept `{bl 0x…}`, `{b.w 0x…}`, `{word 0x…}` tokens, encoded for their final address. Checks: mods 001/002 rebuild byte-identical to the tested builds; the branch encoder reproduces all 7631 `bl`/`b.w` instructions of the CM4 image; a trampoline test build (`bl 0x081b9ce0` at `0x081449c4`, appended `b.w 0x08143864`) disassembles as intended; 7 invalid patch files are rejected.
-- **Plan:** grow the CM4 image by appending the wrapper at `0x081b9ce0` (update the length field at header offset 8, keep the payload a multiple of 32 bytes, recompute the XOR byte). `info.json` holds no sizes or hashes. **Risk: a longer image has never been tested** (the bootloader might limit the size). Recovery paths stay the same.
+- **Plan:** grow the CM4 image by appending the wrapper at `0x081b9ce0` (update the length field at header offset 8, keep the payload a multiple of 32 bytes, recompute the XOR byte). `info.json` holds no sizes or hashes. **Risk: a longer image has never been tested by us** (the bootloader might limit the size). **Mitigating fact (2026-12-16):** the official images vary in length from version to version, so the update path already handles different sizes:
+
+| Version | CM4 length | CM4 end | CM7 length | CM7 end |
+|---|---|---|---|---|
+| 2.0.0.1478 | `0x09488c` | `0x081b488c` | `0x059940` | `0x08059940` |
+| 2.0.0.1634 | `0x0948c4` | `0x081b48c4` | `0x059940` | `0x08059940` |
+| 3.0.0.1959 | `0x095ec0` | `0x081b5ec0` | `0x07f760` | `0x0807f760` |
+| 4.0.0.2177 | `0x097530` | `0x081b7530` | `0x07ff40` | `0x0807ff40` |
+| 4.0.1.2229 | `0x097678` | `0x081b7678` | `0x07ff40` | `0x0807ff40` |
+| 5.0.0.2765 | `0x099cd8` | `0x081b9cd8` | `0x080d48` | `0x08080d48` |
+| 5.0.1.2787 | `0x099ce0` | `0x081b9ce0` | `0x080d48` | `0x08080d48` |
+
+The CM4 grew by about 21 KB from 2.0.0 to 5.0.1, and by 8 bytes from 5.0.0 to 5.0.1. The CM7 even crossed a 128 KB boundary (`0x08080000`) with 5.0.0. The load addresses and the CM4 reset vector (`0x08123771`) never changed. A CM4 that is 4 bytes longer than 5.0.1 is far inside what the official updates already did. Recovery paths stay the same.
 
 ## Knob Send CC
 - `0x0816c72c(obj, on)` with `obj = 0x1000b9a8` switches a state in `obj` (bit in `obj+0x598` selected by `obj+0x14c`, plus a call to `obj+0x148` vtable `+0x10`). Hypothesis: this is the enable switch for the knob CC output.
