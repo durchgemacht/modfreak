@@ -33,7 +33,7 @@ Python 3, standard library only.
 
 | Tool | Purpose |
 |---|---|
-| [tools/build_mnf.py](tools/build_mnf.py) | Builds a modified `.mnf` from the official package and a `patch.json`. Only CM4/CM7 may be patched; it checks the old bytes, recomputes the XOR sum and verifies the result. |
+| [tools/build_mnf.py](tools/build_mnf.py) | Builds a modified `.mnf` from the official package and a `patch.json`. Only CM4/CM7 may be patched; it checks the old bytes, recomputes the XOR sum and verifies the result. It can also append code at the end of an image (length field and padding are updated) and encodes `{bl …}` / `{b.w …}` / `{word …}` tokens for their final address. |
 | [tools/extract_for_ghidra.py](tools/extract_for_ghidra.py) | Strips the headers so the images can be loaded into Ghidra; checks XOR, length and reset vector. |
 | [tools/disasm.py](tools/disasm.py) | Disassembles part of an image. Uses `llvm-objdump` from Apple's Command Line Tools (macOS). |
 | [tools/xrefs.py](tools/xrefs.py) | Finds calls (BL/B.W) and 32-bit literals referring to an address. |
