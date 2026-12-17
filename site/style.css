@@ -1,13 +1,20 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
-/* Inter (self-hosted) goes here once the font files are added:
+/* Inter 4.1 (variable), self-hosted: no external requests. SIL Open Font License, see fonts/LICENSE.txt */
 @font-face {
   font-family: "Inter";
-  src: url("fonts/InterVariable.woff2") format("woff2");
+  font-style: normal;
   font-weight: 100 900;
   font-display: swap;
+  src: url("fonts/InterVariable.woff2") format("woff2");
 }
-*/
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/InterVariable-Italic.woff2") format("woff2");
+}
 
 :root {
   /* Colours */

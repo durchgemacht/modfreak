@@ -72,8 +72,9 @@ Setting up Ghidra for these images: [ghidra/README.md](ghidra/README.md).
 Contributions and notes from others working on the MiniFreak or MicroFreak are welcome.
 
 ## License
-- Everything except `mods/`: **GPL-3.0-or-later**, see [LICENSE](LICENSE).
+- Everything except `mods/` and `site/fonts/`: **GPL-3.0-or-later**, see [LICENSE](LICENSE).
 - `mods/`: **MIT**, see [mods/LICENSE](mods/LICENSE). Patch payloads end up inside Arturia's proprietary firmware, so they use a permissive license to avoid any GPL conflict. Third-party code in payloads must be MIT/BSD-compatible.
+- `site/fonts/`: the [Inter](https://rsms.me/inter/) typeface 4.1 by The Inter Project Authors, unchanged, **SIL Open Font License 1.1**, see [site/fonts/LICENSE.txt](site/fonts/LICENSE.txt).
 
 Copyright (C) 2026 durchgemacht
 
