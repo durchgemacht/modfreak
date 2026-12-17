@@ -1,4 +1,4 @@
-# Mod 002: wider volume bar and even spacing on the osc page
+# Mod 002: Osc Page Layout (wider volume bar, even spacing on the osc page)
 
 > Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
@@ -40,7 +40,7 @@ All are `movs r1,#imm` with the same length: no branch and no address shifted. O
 
 **File:** `minifreak_5_0_1_mod002_spacing_v3.mnf` (SHA-256 `42c0c78f…13e0f5`), built with:
 ```
-python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_wide_volume_bar/patch.json <output-folder>/minifreak_5_0_1_mod002_spacing_v3.mnf
+python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_osc_page_layout/patch.json <output-folder>/minifreak_5_0_1_mod002_spacing_v3.mnf
 ```
 
 `<official-5.0.1-package>` is the official MiniFreak 5.0.1 firmware from Arturia (`.zip`/`.mnf`, or the unpacked folder). It is not included in this repository. Write the output to a folder outside the repository (`<output-folder>`), so firmware never ends up in it.

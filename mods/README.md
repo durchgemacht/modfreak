@@ -5,7 +5,7 @@
 ## Combining mods
 `tools/build_mnf.py` accepts several patch files and builds them into one package:
 ```bash
-python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_wide_volume_bar/patch.json mods/003_midi_ch_shortcut/patch.json <output-folder>/minifreak_5_0_1_mod002+003.mnf
+python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_osc_page_layout/patch.json mods/003_midi_channel_shortcut/patch.json <output-folder>/minifreak_5_0_1_mod002+003.mnf
 ```
 - Before anything is written, the tool checks that no two patches touch the same byte (in place or in appended code). Overlapping mods cannot be combined and the build stops.
 - The order of the patch files does not matter: replace patches are applied first, appended code in address order. Both orders give the same file.
@@ -18,7 +18,7 @@ The original 5.0.1 CM4 image ends at `0x081b9ce0`. The appended code must stay b
 
 | Slot | Mod | Size | Notes |
 |---|---|---|---|
-| `0x081b9ce0`–`0x081b9d4f` | 003_midi_ch_shortcut | 112 bytes | |
+| `0x081b9ce0`–`0x081b9d4f` | 003_midi_channel_shortcut | 112 bytes | |
 | `0x081b9d50`– | free | | next mod with appended code starts here (address and size multiples of 4) |
 
 The test mods 003a and 003b also use `0x081b9ce0`; they are not meant to be combined with anything.

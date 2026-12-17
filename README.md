@@ -25,8 +25,8 @@ Mods are distributed as **patch files** (`patch.json`), never as modified firmwa
 | Mod | What it does | Status |
 |---|---|---|
 | [001_label_test](mods/001_label_test/README.md) | Renames the menu label "FW version" to "Mod Test 1". Proof that modified firmware is accepted. | tested on the device |
-| [002_wide_volume_bar](mods/002_wide_volume_bar/README.md) | Makes the volume bar on the oscillator page 6 instead of 3 pixels wide, so it is easier to read; version 2 also spaces the three icons and the bar evenly. | tested on the device (v3) |
-| [003_midi_ch_shortcut](mods/003_midi_ch_shortcut/README.md) | **Shift + seq step 1–16** sets the MIDI output channel 1–16 and saves it (survives a power cycle). The normal step action of that touch is skipped. | tested on the device |
+| [002_osc_page_layout](mods/002_osc_page_layout/README.md) | Makes the volume bar on the oscillator page 6 instead of 3 pixels wide, so it is easier to read; version 2 also spaces the three icons and the bar evenly. | tested on the device (v3) |
+| [003_midi_channel_shortcut](mods/003_midi_channel_shortcut/README.md) | **Shift + seq step 1–16** sets the MIDI output channel 1–16 and saves it (survives a power cycle). The normal step action of that touch is skipped. | tested on the device |
 | [003a_trampoline_test](mods/003a_trampoline_test/README.md) | Test only: appends code to the CM4 image (longer image), no visible change. | tested on the device |
 | [003b_path_diagnostic](mods/003b_path_diagnostic/README.md) | Test only: found the code path of the panel buttons (a step press sets a marker channel). | tested on the device |
 
@@ -49,7 +49,7 @@ Setting up Ghidra for these images: [ghidra/README.md](ghidra/README.md).
 1. Download the official MiniFreak **5.0.1** firmware from Arturia.
 2. Build the modified package, e.g. for mod 002:
    ```bash
-   python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_wide_volume_bar/patch.json <output-folder>/minifreak_5_0_1_mod002.mnf
+   python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_osc_page_layout/patch.json <output-folder>/minifreak_5_0_1_mod002.mnf
    ```
    Several mods: list several `patch.json` files before the output (see [mods/README.md](mods/README.md)).
    The source can be the official `.zip`/`.mnf` or the unpacked folder. The output must end in `.mnf`; write it to a folder outside the repository.

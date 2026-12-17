@@ -1,4 +1,4 @@
-# Mod 003: MIDI output channel via Shift + seq step
+# Mod 003: MIDI Channel Shortcut (MIDI output channel via Shift + seq step)
 
 > Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
@@ -24,7 +24,7 @@ The CM4 image grows by 112 bytes (length `0x99ce0` → `0x99d50`).
 
 **File:** `minifreak_5_0_1_mod003_midich_v7.mnf` (SHA-256 `456788cf…63a8c0`), built with:
 ```
-python3 -I tools/build_mnf.py <official-5.0.1-package> mods/003_midi_ch_shortcut/patch.json <output-folder>/minifreak_5_0_1_mod003_midich_v7.mnf
+python3 -I tools/build_mnf.py <official-5.0.1-package> mods/003_midi_channel_shortcut/patch.json <output-folder>/minifreak_5_0_1_mod003_midich_v7.mnf
 ```
 
 `<official-5.0.1-package>` is the official MiniFreak 5.0.1 firmware from Arturia (`.zip`/`.mnf`, or the unpacked folder). It is not included in this repository. Write the output to a folder outside the repository (`<output-folder>`), so firmware never ends up in it.
