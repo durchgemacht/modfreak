@@ -38,6 +38,8 @@ The icons are sprites in the ui_screen: the CM4 only sends "draw sprite id N wit
 
 All are `movs r1,#imm` with the same length: no branch and no address shifted. Osc 1 and osc 2 share this code. The FX page draws the same sprites in its own function with its own coordinates and is **not** changed.
 
+**Easiest way:** the [web patcher](https://durchgemacht.github.io/modfreak/) builds exactly this file (same SHA-256) in your browser.
+
 **File:** `minifreak_5_0_1_mod002_spacing_v3.mnf` (SHA-256 `42c0c78f…13e0f5`), built with:
 ```
 python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_osc_page_layout/patch.json <output-folder>/minifreak_5_0_1_mod002_spacing_v3.mnf

@@ -22,6 +22,8 @@ Tested only on the MiniFreak 37 (the firmware also serves the MiniFreak 49; not 
 
 The CM4 image grows by 112 bytes (length `0x99ce0` → `0x99d50`).
 
+**Easiest way:** the [web patcher](https://durchgemacht.github.io/modfreak/) builds exactly this file (same SHA-256) in your browser.
+
 **File:** `minifreak_5_0_1_mod003_midich_v7.mnf` (SHA-256 `456788cf…63a8c0`), built with:
 ```
 python3 -I tools/build_mnf.py <official-5.0.1-package> mods/003_midi_channel_shortcut/patch.json <output-folder>/minifreak_5_0_1_mod003_midich_v7.mnf

@@ -10,6 +10,8 @@ Reverse-engineering notes, tools and small mods for the firmware of the **Arturi
 >
 > **Flashing modified firmware is at your own risk and may void your warranty.** It can leave the device unusable. Two recovery paths worked on my unit (see [notes/recovery.md](notes/recovery.md)), but there is no guarantee they work for you.
 
+**Just want the mods?** Use the web patcher: **[durchgemacht.github.io/modfreak](https://durchgemacht.github.io/modfreak/)**. You drop in the official firmware, it is patched locally in your browser (nothing is uploaded), and you get a `.mnf` that is byte-identical to the build tested on the device. Then load it with MiniFreak V. The page's source is in [docs/](docs/).
+
 ## What is known so far
 - **Update package:** a `.mnf` file is an uncompressed ZIP with `info.json` and 7 images. Every image has a 64-byte header; byte 1 is an XOR over the payload. No encryption, **no signature**: a modified image with a recomputed XOR sum is accepted. → [notes/firmware_format.md](notes/firmware_format.md)
 - **Hardware:** dual-core STM32H7. The **Cortex-M4** is the "brain" (controls, presets, parameters, display layout), the **Cortex-M7** runs the audio engine with 6 voices. Plus an FX processor (STM32H7) and four STM32G0 controllers (display, panel, touch strips, keyboard).
@@ -20,7 +22,7 @@ Reverse-engineering notes, tools and small mods for the firmware of the **Arturi
 - **5.0.0 → 5.0.1:** only the CM4 changed functionally. The fix is in converting presets from older formats; CM7, FX and the UI controllers differ only in build number and date. → [notes/version_diff.md](notes/version_diff.md)
 
 ## Mods
-Mods are distributed as **patch files** (`patch.json`), never as modified firmware. You build the `.mnf` yourself from the official package.
+Mods are distributed as **patch files** (`patch.json`), never as modified firmware. You build the `.mnf` yourself from the official package: in the browser with the [web patcher](https://durchgemacht.github.io/modfreak/) (mods 002 and 003, alone or combined), or with `tools/build_mnf.py` (see below).
 
 | Mod | What it does | Status |
 |---|---|---|
@@ -48,6 +50,8 @@ Python 3, standard library only.
 Setting up Ghidra for these images: [ghidra/README.md](ghidra/README.md).
 
 ## Building and flashing a mod
+The easiest way for mods 002 and 003 is the [web patcher](https://durchgemacht.github.io/modfreak/). To build on the command line:
+
 1. Download the official MiniFreak **5.0.1** firmware from Arturia.
 2. Build the modified package, e.g. for mod 002:
    ```bash
