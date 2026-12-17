@@ -66,7 +66,7 @@ html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 
 body {
   margin: 0;
-  background: var(--c-dark);
+  background: var(--c-darker);   /* = hero: Safari tints the status bar with it */
   color: var(--c-text);
   font-family: var(--font);
   font-size: var(--fs-body);
@@ -150,8 +150,10 @@ h3 { margin: 0 0 var(--s-2); font-size: var(--fs-h3); line-height: var(--lh-h3);
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: 100lvh;   /* full height including the area behind mobile browser toolbars */
   padding: var(--s-8) 0;
+  /* keep the content above those toolbars: lvh - svh is their height (0 on desktop) */
+  padding-bottom: calc(var(--s-8) + 100lvh - 100svh);
   overflow: hidden;
 }
 .hero > .wrap { width: 100%; }
@@ -167,7 +169,7 @@ h3 { margin: 0 0 var(--s-2); font-size: var(--fs-h3); line-height: var(--lh-h3);
 .wordmark::after { content: "."; color: var(--c-accent); }
 .hero-lead { max-width: 40rem; font-size: var(--fs-big); line-height: var(--lh-big); font-weight: 200; color: var(--c-on-dark); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-8); }
-.hero-note { max-width: 46rem; margin-left: auto; text-align: right; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--c-on-dark-faint); }
+.hero-note { max-width: 46rem; margin-left: auto; padding-left: var(--s-8); text-align: right; font-size: 0.8125rem; line-height: 1.125rem; color: var(--c-on-dark-faint); }   /* 13 / 18 */
 
 /* Two-column feature sections */
 .split { display: grid; gap: var(--s-12); align-items: center; }
@@ -361,6 +363,7 @@ h3 { margin: 0 0 var(--s-2); font-size: var(--fs-h3); line-height: var(--lh-h3);
 
 @media (max-width: 30rem) {
   .wrap { padding: 0 var(--s-4); }
+  .hero-actions .btn { flex: 1 1 100%; text-align: center; }
   .make-steps > li { padding: var(--s-16) var(--s-4) var(--s-4); }
   .make-steps > li::before { top: var(--s-4); left: var(--s-4); }
   .steps-demo { padding: var(--s-4); }
