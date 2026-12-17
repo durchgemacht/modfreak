@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 durchgemacht
-"""Write site/mods.json for the web patcher from mods/builds.json and the mods' patch.json files.
+"""Write docs/mods.json for the web patcher from mods/builds.json and the mods' patch.json files.
 
 Usage (from the repository root):
-    python3 -I tools/build_site_data.py           # write site/mods.json
-    python3 -I tools/build_site_data.py --check   # only check that site/mods.json is up to date
+    python3 -I tools/build_site_data.py           # write docs/mods.json
+    python3 -I tools/build_site_data.py --check   # only check that docs/mods.json is up to date
 
-The site cannot read files outside its own folder, so the patch data it needs is
+The site (docs/, served by GitHub Pages) cannot read files outside its own folder, so the patch data it needs is
 bundled into one file. mods/builds.json and mods/*/patch.json stay the source.
 """
 import json
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILDS = ROOT / "mods" / "builds.json"
-OUT = ROOT / "site" / "mods.json"
+OUT = ROOT / "docs" / "mods.json"
 
 
 def die(msg: str) -> None:
