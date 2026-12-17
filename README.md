@@ -14,12 +14,18 @@ Reverse-engineering notes, tools and small mods for the firmware of the **Arturi
 
 ## What is known so far
 - **Update package:** a `.mnf` file is an uncompressed ZIP with `info.json` and 7 images. Every image has a 64-byte header; byte 1 is an XOR over the payload. No encryption, **no signature**: a modified image with a recomputed XOR sum is accepted. → [notes/firmware_format.md](notes/firmware_format.md)
+- **Longer images work:** new code can be appended behind the end of the CM4 image (length field and padding updated) and is executed; the device accepts the longer image. This is how mod 003 adds its own code without moving anything. → [mods/003a_trampoline_test/README.md](mods/003a_trampoline_test/README.md), [notes/cm4.md](notes/cm4.md) ("Code cave search")
 - **Hardware:** dual-core STM32H7. The **Cortex-M4** is the "brain" (controls, presets, parameters, display layout), the **Cortex-M7** runs the audio engine with 6 voices. Plus an FX processor (STM32H7) and four STM32G0 controllers (display, panel, touch strips, keyboard).
-- **CM4 → CM7:** each of the 224 synth parameters is written into shared memory (SRAM4), where the audio engine reads it. All parameter numbers and names are mapped. → [notes/cm4.md](notes/cm4.md), [notes/cm7.md](notes/cm7.md), [notes/synth_params_5_0_1.md](notes/synth_params_5_0_1.md)
-- **Display:** the CM4 sends compact drawing and widget commands over UART; the display controller only renders them. Position and size of elements are therefore decided in the CM4, which makes display mods possible without touching the display controller. → [notes/display.md](notes/display.md)
-- **4.0.1 → 5.0.0:** 8 more synth parameters (216 → 224: Filter FM, Pan, 15 matrix "MxCtrl" values). Also new: "Stereo"/"Stereo Distrib" in FX, matrix user destinations in Ctrl, and preset format 15 → 23. → [notes/version_diff.md](notes/version_diff.md)
+- **CM4 → CM7:** each of the 224 synth parameters is written into shared memory (SRAM4), where the audio engine reads it; most values arrive there halved. 121 parameters have names in the firmware; 87–186 (probably the modulation matrix) and three others have none. → [notes/cm4.md](notes/cm4.md), [notes/cm7.md](notes/cm7.md), [notes/synth_params_5_0_1.md](notes/synth_params_5_0_1.md)
+- **MIDI CC output:** a table in the CM4 maps parameters to CC numbers. It matches the CC chart in the user manual, plus one undocumented entry: Filter FM (a MiniFreak 49 control) sends CC 79. With Local Control off the knobs always send CCs, even when "Knob Send CC" is off (checked on the device). → [notes/cm4.md](notes/cm4.md)
+- **Link to MiniFreak V:** parameter changes go through a queue to the computer software as Protocol Buffers messages (nanopb); changes coming back from the software are applied the same way and not echoed. The USB transport is not confirmed yet. → [notes/cm4.md](notes/cm4.md)
 - **Panel buttons and settings:** button presses and releases go through two UI methods in the CM4 (hookable for mods); global settings (MIDI channels, Local Control, …) live in RAM and are saved to the file system as one block only when confirmed (e.g. the menu's encoder press). The MIDI router follows the manual's Local Control / MIDI Seq/Synth table exactly. → [notes/cm4.md](notes/cm4.md)
-- **5.0.0 → 5.0.1:** only the CM4 changed functionally. The fix is in converting presets from older formats; CM7, FX and the UI controllers differ only in build number and date. → [notes/version_diff.md](notes/version_diff.md)
+- **Display:** the CM4 sends compact drawing and widget commands over UART; the display controller only renders them. Position and size of elements are therefore decided in the CM4, which makes display mods possible without touching the display controller. → [notes/display.md](notes/display.md)
+- **Firmware versions:**
+  - **4.0.1 → 5.0.0:** 8 more synth parameters (216 → 224: Filter FM, Pan, 15 matrix "MxCtrl" values). Also new: "Stereo"/"Stereo Distrib" in FX, matrix user destinations in Ctrl, and preset format 15 → 23. The 5.0.x firmware serves both the MiniFreak 37 and the MiniFreak 49.
+  - **5.0.0 → 5.0.1:** only the CM4 changed functionally. The fix is in converting presets from older formats; CM7, FX and the UI controllers differ only in build number and date.
+
+  → [notes/version_diff.md](notes/version_diff.md)
 
 ## Mods
 Mods are distributed as **patch files** (`patch.json`), never as modified firmware. You build the `.mnf` yourself from the official package: in the browser with the [web patcher](https://durchgemacht.github.io/modfreak/) (mods 002 and 003, alone or combined), or with `tools/build_mnf.py` (see below).
@@ -70,6 +76,7 @@ The easiest way for mods 002 and 003 is the [web patcher](https://durchgemacht.g
 
 ## Open questions
 - Parameters 87–186 have no names (hypothesis: modulation matrix 7 × 13).
+- How the firmware tells a MiniFreak 37 from a MiniFreak 49.
 - Where the bootloader lives (candidate `0x08100000–0x0811FFFF`) and whether it checks the XOR sum.
 - Which USART is connected to which UI controller.
 
