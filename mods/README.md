@@ -31,3 +31,9 @@ All for firmware 5.0.1.2787. SHA-256 of the built `.mnf` (the build is determini
 | 002 (v3) | `42c0c78f70bf05fec71f7ebaa3a97bec96276d02975982943aab786f5513e0f5` | tested on the device |
 | 003 (v7) | `456788cf332f5805257411a46f2b41497b107a3d9f83fdc9c115b3128a63a8c0` | tested on the device |
 | 002 (v3) + 003 (v7) | `a4c1f82d7de022d1fa01c80a5c7f11d3c4f9b413c4dc878787c308b349136860` | tested on the device (osc page spacing, Shift + step channel incl. power cycle) |
+
+The same list in machine-readable form is [builds.json](builds.json), together with the SHA-256 of the official package. The web patcher in `site/` offers only these combinations and refuses to download a result with any other hash. When a mod or a build changes:
+
+1. update `builds.json` (and this table),
+2. regenerate the site data: `python3 -I tools/build_site_data.py` (writes `site/mods.json`),
+3. check the web patcher against the tested builds: `node tools/check_web_patcher.js <official-5.0.1-package> [<build_mnf.py output> …]`.

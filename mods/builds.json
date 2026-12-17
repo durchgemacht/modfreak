@@ -1,0 +1,16 @@
+{
+  "comment": "Device-tested builds. The web patcher only offers these combinations and only accepts the official firmware with the given SHA-256. Keep in sync with the table in mods/README.md; regenerate site/mods.json with tools/build_site_data.py.",
+  "firmware": {
+    "version": "5.0.1.2787",
+    "sha256": "24d4adcdef46c4fdd94e7d833346b281f28bae135c7b224d7bd3b15ced6aeb27"
+  },
+  "mods": [
+    {"id": "003", "folder": "003_midi_channel_shortcut", "title": "MIDI Channel Shortcut"},
+    {"id": "002", "folder": "002_osc_page_layout", "title": "Osc Page Layout"}
+  ],
+  "builds": [
+    {"mods": ["002"], "sha256": "42c0c78f70bf05fec71f7ebaa3a97bec96276d02975982943aab786f5513e0f5"},
+    {"mods": ["003"], "sha256": "456788cf332f5805257411a46f2b41497b107a3d9f83fdc9c115b3128a63a8c0"},
+    {"mods": ["002", "003"], "sha256": "a4c1f82d7de022d1fa01c80a5c7f11d3c4f9b413c4dc878787c308b349136860"}
+  ]
+}
