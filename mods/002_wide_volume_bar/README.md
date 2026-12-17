@@ -77,7 +77,7 @@ Only the bar: x 125 → 122 and width 3 → 6 (`7a 21` / `06 21`), file `minifre
 5. Back: flash the original `.mnf`, or keep the mod if everything is fine.
 
 ## Result version 3 (2026-12-17): **successful**
-Flashed on the device: works, the spacing looks even.
+Flashed on the device: works, the spacing looks even. The placeholder sprites sit correctly, osc 2 looks the same as osc 1.
 
 ## Result version 2 (2026-12-17)
 Flashed on the device: works. The user judged the two middle icons 1 pixel too far left → version 3.

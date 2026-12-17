@@ -104,7 +104,7 @@ The pointers `0x10000258`–`0x10000270` are in .data. Initially they point to e
   | Flask (Shape) | `0x081730e6`/`0x081730e8` | (95,18) | 4 | param 6 ×2 |
   | Placeholder instead of bottle | `0x08172f72`/`0x08172f74` | (54,22) | 5 | 0 |
   | Placeholder instead of flask | `0x08172f9c`/`0x08172f9e` | (93,22) | 5 | 0 |
-  The placeholder branch depends on stack flags `[sp+0xc]`/`[sp+0x10]` (probably "parameter unused for this osc type", not checked). Osc 2 sets `r11 = 2` at `0x08173212` and runs the same code, so the coordinates apply to both oscillators.
+  The placeholder branch depends on stack flags `[sp+0xc]`/`[sp+0x10]` (probably "parameter unused for this osc type"; with mod 002 v3 the placeholders were seen on the device at the shifted positions and sit correctly). Osc 2 sets `r11 = 2` at `0x08173212` and runs the same code, so the coordinates apply to both oscillators.
 - Measured from a device photo (original firmware, 2026-12-17): the cursor is the **left edge** of the sprite (the left edges in the photo match the cursor spacing 39/39 and the bar at x=125). Approximate sprite widths (±1 px, glow in the photo): test tube ≈ 11, bottle ≈ 19, flask ≈ 25 px. Resulting gaps in the original: ≈ 28 / 20 / 5 px (with mod 002: ≈ 28 / 20 / 2 px), i.e. visibly uneven.
 - **Volume bar:** cursor (125,16), `bar(3, 32, vol*2+1, 1, 0)`. → **Mod 002** v1 makes it 6 pixels wide at x=122; v2 (2026-12-17) also moves icons/bar to x = 10 / 37 / 71 / 112 (placeholders 35 / 69) for margins 10 and computed gaps 16/15/16; on the device the middle icons looked 1 px too far left, so v3 uses 10 / 38 / 72 / 112 (placeholders 36 / 70). The photo-based sprite widths are therefore only accurate to about 1 px.
 
