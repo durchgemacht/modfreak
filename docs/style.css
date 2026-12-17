@@ -66,7 +66,7 @@ html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 
 body {
   margin: 0;
-  background: var(--c-dark);
+  background: var(--c-darker);   /* = hero: Safari tints the status bar with it */
   color: var(--c-text);
   font-family: var(--font);
   font-size: var(--fs-body);
@@ -150,8 +150,10 @@ h3 { margin: 0 0 var(--s-2); font-size: var(--fs-h3); line-height: var(--lh-h3);
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: 100lvh;   /* full height including the area behind mobile browser toolbars */
   padding: var(--s-8) 0;
+  /* keep the content above those toolbars: lvh - svh is their height (0 on desktop) */
+  padding-bottom: calc(var(--s-8) + 100lvh - 100svh);
   overflow: hidden;
 }
 .hero > .wrap { width: 100%; }
@@ -161,13 +163,13 @@ h3 { margin: 0 0 var(--s-2); font-size: var(--fs-h3); line-height: var(--lh-h3);
   font-size: var(--fs-wordmark);
   line-height: 0.85;
   font-weight: 900;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.09em;
   color: #fff;
 }
 .wordmark::after { content: "."; color: var(--c-accent); }
 .hero-lead { max-width: 40rem; font-size: var(--fs-big); line-height: var(--lh-big); font-weight: 200; color: var(--c-on-dark); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-8); }
-.hero-note { max-width: 46rem; margin-left: auto; text-align: right; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--c-on-dark-faint); }
+.hero-note { max-width: 46rem; margin-left: auto; padding-left: var(--s-8); text-align: right; font-size: 0.8125rem; line-height: 1.125rem; color: var(--c-on-dark-faint); }   /* 13 / 18 */
 
 /* Two-column feature sections */
 .split { display: grid; gap: var(--s-12); align-items: center; }
@@ -354,13 +356,14 @@ h3 { margin: 0 0 var(--s-2); font-size: var(--fs-h3); line-height: var(--lh-h3);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
 }
-.footer-mark { margin-bottom: var(--s-6); font-size: var(--s-8); line-height: 1; font-weight: 900; letter-spacing: -0.05em; color: #fff; }
+.footer-mark { margin-bottom: var(--s-6); font-size: var(--s-8); line-height: 1; font-weight: 900; letter-spacing: -0.09em; color: #fff; }
 .footer-mark::after { content: "."; color: var(--c-accent); }
 .site-footer a { color: #fff; text-decoration-color: var(--c-accent); }
 .footer-legal { max-width: var(--narrow); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--c-on-dark); }
 
 @media (max-width: 30rem) {
   .wrap { padding: 0 var(--s-4); }
+  .hero-actions .btn { flex: 1 1 100%; text-align: center; }
   .make-steps > li { padding: var(--s-16) var(--s-4) var(--s-4); }
   .make-steps > li::before { top: var(--s-4); left: var(--s-4); }
   .steps-demo { padding: var(--s-4); }
@@ -368,3 +371,65 @@ h3 { margin: 0 0 var(--s-2); font-size: var(--fs-h3); line-height: var(--lh-h3);
 
 /* Anchor jumps land just below the point of the chevron */
 #make { scroll-margin-top: calc(-1 * var(--s-1)); }
+
+/* Dark mode: follows the system setting only (no toggle, nothing stored) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg-0: #0e1013;   /* hero, footer, "Make your file" */
+    --c-bg-1: #15181c;   /* light sections */
+    --c-bg-2: #1c1f25;   /* paper sections, step cards */
+    --c-bg-3: #24282f;   /* dark sections, demo card */
+    --c-text: #e9eaec;
+    --c-muted: #a3a8b0;
+    --c-line: rgb(255 255 255 / 0.1);
+    --c-accent-deep: var(--c-accent);   /* the deep orange is too weak on dark ground */
+  }
+
+  body, .hero { background: var(--c-bg-0); }
+  .sec-light { background: var(--c-bg-1); }
+  .sec-paper { background: var(--c-bg-2); }
+  .sec-dark:not(.hero) { background: var(--c-bg-3); }
+  .site-footer { background: var(--c-bg-0); border-top: 1px solid var(--c-line); }
+
+  code, .make code { background: rgb(255 255 255 / 0.1); }
+
+  /* Demo cards: a hairline instead of relying on the shadow */
+  .steps-demo {
+    background: var(--c-bg-3);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 var(--s-6) var(--s-12) rgb(0 0 0 / 0.4);
+  }
+  .screen { background: #0b0c0e; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06); }
+
+  /* "Make your file": dark block, orange only as accent */
+  .sec-accent { background: var(--c-bg-0); color: var(--c-text); }
+  .sec-chevron::after { background: var(--c-bg-0); }   /* the point continues the dark block below */
+  .make h2::after { content: "."; color: var(--c-accent); }
+  .make-steps > li { background: var(--c-bg-2); box-shadow: inset 0 0 0 1px var(--c-line); }
+  .make-steps > li::before { background: var(--c-accent); color: var(--c-darker); }
+  .tile { border-color: rgb(255 255 255 / 0.18); }
+  .tile:hover { border-color: var(--c-accent); }
+  .tile:has(input:checked) { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-darker); }
+  /* Own checkbox in the tiles: native ones ignore the dark accent colour in some browsers */
+  .tile input {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 2px solid rgb(255 255 255 / 0.4);
+    border-radius: var(--s-1);
+    background: transparent center / 100% no-repeat;
+    cursor: pointer;
+  }
+  .tile input:checked {
+    border-color: var(--c-darker);
+    background-color: var(--c-darker);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23f57c2b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .drop { border-color: rgb(255 255 255 / 0.25); }
+  .drop:hover, .drop.is-over { border-color: var(--c-accent); background: rgb(245 124 43 / 0.08); }
+  .hint-body { background: rgb(255 255 255 / 0.05); }
+  .ack input { accent-color: var(--c-accent); }
+  .status.ok { color: #7fd08a; }
+  .status.error { background: rgb(255 255 255 / 0.06); }
+  .btn-dark { background: var(--c-accent); color: var(--c-darker); }
+  .btn-dark:hover { background: #ff8c3d; }
+  .btn:disabled { background: rgb(255 255 255 / 0.08); color: rgb(255 255 255 / 0.35); }
+}
