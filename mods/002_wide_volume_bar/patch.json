@@ -1,8 +1,13 @@
 {
-  "name": "Osc page: volume bar 6 instead of 3 pixels wide (x 125 -> 122), CM4, 2 immediate bytes",
+  "name": "Osc page: volume bar 6 instead of 3 pixels wide, icons and bar evenly spaced (margins 10, x 10/38/72/112, middle icons tuned +1 px on the device), CM4, 7 immediate bytes",
   "base_version": "5.0.1.2787",
   "patches": [
-    {"image": "main_CM4", "address": "0x08172fc4", "old": "hex:7d 21", "new": "hex:7a 21"},
+    {"image": "main_CM4", "address": "0x08172f48", "old": "hex:11 21", "new": "hex:0a 21"},
+    {"image": "main_CM4", "address": "0x08173102", "old": "hex:38 21", "new": "hex:26 21"},
+    {"image": "main_CM4", "address": "0x081730e8", "old": "hex:5f 21", "new": "hex:48 21"},
+    {"image": "main_CM4", "address": "0x08172f74", "old": "hex:36 21", "new": "hex:24 21"},
+    {"image": "main_CM4", "address": "0x08172f9e", "old": "hex:5d 21", "new": "hex:46 21"},
+    {"image": "main_CM4", "address": "0x08172fc4", "old": "hex:7d 21", "new": "hex:70 21"},
     {"image": "main_CM4", "address": "0x08172fdc", "old": "hex:03 21", "new": "hex:06 21"}
   ]
 }
