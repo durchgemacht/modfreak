@@ -38,6 +38,8 @@ Python 3, standard library only.
 | Tool | Purpose |
 |---|---|
 | [tools/build_mnf.py](tools/build_mnf.py) | Builds a modified `.mnf` from the official package and one or more `patch.json` (combined mods; overlapping patches are refused). Only CM4/CM7 may be patched; it checks the old bytes, recomputes the XOR sum and verifies the result. It can also append code at the end of an image (length field and padding are updated) and encodes `{bl …}` / `{b.w …}` / `{word …}` tokens for their final address. |
+| [tools/build_site_data.py](tools/build_site_data.py) | Bundles `mods/builds.json` and the mods' `patch.json` into `site/mods.json` for the web patcher (`--check` only compares). |
+| [tools/check_web_patcher.js](tools/check_web_patcher.js) | Node script: builds every tested combination with the web patcher (`site/patcher.js`) and compares the SHA-256 with `mods/builds.json` and with `build_mnf.py` outputs. |
 | [tools/extract_for_ghidra.py](tools/extract_for_ghidra.py) | Strips the headers so the images can be loaded into Ghidra; checks XOR, length and reset vector. |
 | [tools/disasm.py](tools/disasm.py) | Disassembles part of an image. Uses `llvm-objdump` from Apple's Command Line Tools (macOS). |
 | [tools/xrefs.py](tools/xrefs.py) | Finds calls (BL/B.W) and 32-bit literals referring to an address. |
@@ -70,8 +72,9 @@ Setting up Ghidra for these images: [ghidra/README.md](ghidra/README.md).
 Contributions and notes from others working on the MiniFreak or MicroFreak are welcome.
 
 ## License
-- Everything except `mods/`: **GPL-3.0-or-later**, see [LICENSE](LICENSE).
+- Everything except `mods/` and `site/fonts/`: **GPL-3.0-or-later**, see [LICENSE](LICENSE).
 - `mods/`: **MIT**, see [mods/LICENSE](mods/LICENSE). Patch payloads end up inside Arturia's proprietary firmware, so they use a permissive license to avoid any GPL conflict. Third-party code in payloads must be MIT/BSD-compatible.
+- `site/fonts/`: the [Inter](https://rsms.me/inter/) typeface 4.1 by The Inter Project Authors, unchanged, **SIL Open Font License 1.1**, see [site/fonts/LICENSE.txt](site/fonts/LICENSE.txt).
 
 Copyright (C) 2026 durchgemacht
 

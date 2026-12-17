@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>modfreak: community firmware mods for the MiniFreak</title>
+  <meta name="description" content="Unofficial community mods for the MiniFreak firmware 5.0.1. Patch the official firmware locally in your browser.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Hero -->
+  <header class="sec sec-dark hero">
+    <div class="wrap hero-main">
+      <h1 class="wordmark">modfreak</h1>
+      <p class="hero-lead">Minor changes to a perfect synth. Pick a mod, drop in the official firmware, load the file you get with MiniFreak&nbsp;V. Done.</p>
+      <div class="hero-actions">
+        <a class="btn btn-accent" href="#make">Make your file ↓</a>
+        <a class="btn btn-ghost" href="#recovery">Recovery guide</a>
+      </div>
+    </div>
+    <div class="wrap">
+      <p class="hero-note">Not affiliated with or endorsed by Arturia. MiniFreak is a trademark of Arturia. This site does not host any Arturia firmware: you provide the official file, it is patched locally in your browser and never uploaded.</p>
+    </div>
+  </header>
+
+  <!-- Mod 003 -->
+  <section class="sec sec-light" aria-labelledby="h-003">
+    <div class="wrap split">
+      <div class="split-text">
+        <h2 id="h-003">MIDI Channel Shortcut</h2>
+        <p class="big">Hold <kbd>Shift</kbd> and tap step 1–16. That’s your new MIDI output channel.</p>
+        <p>No more digging through Utility&nbsp;›&nbsp;MIDI. It is the same setting as the menu, saved right away, so it survives switching off. While Shift is held, the step button does nothing else.</p>
+      </div>
+      <figure class="steps-demo" aria-hidden="true">
+        <svg class="oled" id="oled" viewBox="0 0 128 64"></svg>
+        <div class="panel">
+          <span class="key key-shift" id="demo-shift">Shift</span>
+          <div class="step-row" id="step-row"></div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Mod 002 -->
+  <section class="sec sec-paper sec-chevron" aria-labelledby="h-002">
+    <div class="wrap split split-rev">
+      <div class="split-text">
+        <h2 id="h-002">Osc Page Layout</h2>
+        <p class="big">A volume bar you can actually read. Icons that line up.</p>
+        <p>The volume bar on the oscillator page is twice as wide (6 instead of 3 pixels), and the three icons and the bar are spaced evenly. Works on Osc&nbsp;1 and Osc&nbsp;2.</p>
+      </div>
+      <figure class="layout-demo">
+        <div class="layout-row">
+          <span class="layout-label">Before</span>
+          <svg class="screen" id="layout-before" viewBox="0 0 128 40" aria-hidden="true"></svg>
+        </div>
+        <div class="layout-row">
+          <span class="layout-label">After</span>
+          <svg class="screen" id="layout-after" viewBox="0 0 128 40" aria-hidden="true"></svg>
+        </div>
+        <figcaption>Schematic of the 128-pixel-wide screen, not the real graphics.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Patcher -->
+  <section class="sec sec-accent make" id="make" aria-labelledby="h-make">
+    <div class="wrap">
+      <h2 id="h-make">Make your file</h2>
+      <p class="big">Everything happens here in your browser. Nothing is uploaded.</p>
+
+      <ol class="make-steps">
+        <li>
+          <h3>Pick your mods</h3>
+          <p class="note">For firmware 5.0.1 only. Tested on a MiniFreak 37. Mods can be combined.</p>
+          <div class="tiles">
+            <label class="tile">
+              <input type="checkbox" name="mod" value="003" checked>
+              <span class="tile-title">MIDI Channel Shortcut</span>
+            </label>
+            <label class="tile">
+              <input type="checkbox" name="mod" value="002" checked>
+              <span class="tile-title">Osc Page Layout</span>
+            </label>
+          </div>
+        </li>
+
+        <li>
+          <h3>Add the official firmware</h3>
+          <p class="note">Download MiniFreak firmware <strong>5.0.1</strong> from the Arturia website and drop the file here (<code>.mnf</code> or <code>.zip</code>). It is checked against the known official file before anything is patched.</p>
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept=".mnf,.zip">
+            <span class="drop-main">Drop the firmware file here</span>
+            <span class="drop-sub">or click to choose a file</span>
+          </label>
+          <p class="status" id="file-status" role="status" aria-live="polite"></p>
+
+          <details class="hint">
+            <summary>Got a folder instead of a <code>.mnf</code> file?</summary>
+            <div class="hint-body">
+              <p>If your browser unpacks downloads automatically (e.g. Safari), you end up with a folder of <code>.bin</code> files instead of the original file. This patcher needs that single file. To get it:</p>
+              <ul>
+                <li>Right-click (or Control-click) the download link on the Arturia page and choose to save the linked file (in Safari: <em>Download Linked File</em>). If you get a <code>.zip</code>, you can drop it here as it is.</li>
+                <li>Or use a browser that keeps the <code>.mnf</code> as it is.</li>
+                <li>Or turn off automatic unpacking in your browser’s settings (in Safari: <em>Settings › General › Open “safe” files after downloading</em>).</li>
+              </ul>
+              <p>The file you download from this page is a <code>.mnf</code> and can be loaded into MiniFreak V as usual.</p>
+            </div>
+          </details>
+        </li>
+
+        <li>
+          <h3>Confirm and download</h3>
+          <label class="ack">
+            <input type="checkbox" id="ack">
+            <span>I understand that flashing modified firmware is entirely at my own risk, may void my warranty, and could leave my MiniFreak unusable until I restore the official firmware. I have read the <a href="#recovery">recovery guide</a> below.</span>
+          </label>
+          <div class="actions" id="actions" hidden>
+            <button type="button" class="btn btn-dark" id="download" disabled>Download patched .mnf</button>
+            <p class="note" id="download-note" role="status" aria-live="polite"></p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Flash -->
+  <section class="sec sec-light" aria-labelledby="h-flash">
+    <div class="wrap narrow">
+      <h2 id="h-flash">Load it</h2>
+      <ol class="numbered">
+        <li>Back up your presets with MiniFreak V.</li>
+        <li>Connect the MiniFreak to your computer by USB. Keep the computer on mains power and close other Arturia apps.</li>
+        <li>In MiniFreak V, open the firmware update and choose <em>Upload from file</em>. Select the patched <code>.mnf</code>.</li>
+        <li>During the transfer the MiniFreak display can stay dark. Wait for “Update Successful” and the restart. Do not switch the device off.</li>
+        <li>If MiniFreak V shows “UPDATE REQUIRED” afterwards, unplug and replug the USB cable once.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Recovery -->
+  <section class="sec sec-dark" id="recovery" aria-labelledby="h-recovery">
+    <div class="wrap narrow">
+      <p class="kicker">If something goes wrong</p>
+      <h2 id="h-recovery">Recovery</h2>
+      <p class="big">To remove the mods, load the <strong>official</strong> 5.0.1 file the same way. If it is a <code>.zip</code>, rename it to <code>.mnf</code> first: MiniFreak V only accepts <code>.mnf</code>.</p>
+      <p>If the MiniFreak no longer starts normally, use the bootloader:</p>
+      <ol class="numbered">
+        <li>Switch the MiniFreak off.</li>
+        <li>Hold <kbd>Shift</kbd> + <kbd>Octave&nbsp;−</kbd> and switch it on. Keep holding for about 10 seconds. The display shows only the start screen.</li>
+        <li>Start MiniFreak V. It finds the device and shows the current firmware version as “unknown”.</li>
+        <li>Choose <em>Upload from file</em> and select the official <code>.mnf</code>.</li>
+        <li>After “Update Successful” the restart takes about a minute. Wait, do not switch off.</li>
+      </ol>
+      <p class="note">Both routes were tested on one MiniFreak 37. There is no guarantee they work on yours.</p>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p class="footer-mark">modfreak</p>
+      <p class="footer-legal">Unofficial community project. Not affiliated with or endorsed by Arturia. Arturia, MiniFreak and MiniFreak V are trademarks of Arturia. The firmware is © Arturia and is not hosted here.</p>
+      <p>No cookies, no analytics, no external requests. Everything runs in your browser.</p>
+      <p><a href="https://github.com/durchgemacht/modfreak">Source code and research notes on GitHub</a></p>
+    </div>
+  </footer>
+
+  <script src="patcher.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
