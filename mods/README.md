@@ -1,0 +1,33 @@
+# Mods: slots and combinations
+
+> Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
+
+## Combining mods
+`tools/build_mnf.py` accepts several patch files and builds them into one package:
+```bash
+python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_wide_volume_bar/patch.json mods/003_midi_ch_shortcut/patch.json <output-folder>/minifreak_5_0_1_mod002+003.mnf
+```
+- Before anything is written, the tool checks that no two patches touch the same byte (in place or in appended code). Overlapping mods cannot be combined and the build stops.
+- The order of the patch files does not matter: replace patches are applied first, appended code in address order. Both orders give the same file.
+- Two mods that do not overlap can still interfere at run time (e.g. both hooking the same behaviour in different places). Therefore only combinations that were **tested on the device** are listed as tested below.
+
+## Slots for appended code
+Code appended to the CM4 image gets a **fixed address (slot)** per mod, so that mods with appended code can be combined without moving code. A mod's slot never changes once published. If a mod with a lower slot is not part of a build, the tool fills the gap with zero bytes (never executed).
+
+The original 5.0.1 CM4 image ends at `0x081b9ce0`. The appended code must stay below `0x081c0000` (end of the assumed 128 KB flash sector), which leaves 25 KB.
+
+| Slot | Mod | Size | Notes |
+|---|---|---|---|
+| `0x081b9ce0`–`0x081b9d4f` | 003_midi_ch_shortcut | 112 bytes | |
+| `0x081b9d50`– | free | | next mod with appended code starts here (address and size multiples of 4) |
+
+The test mods 003a and 003b also use `0x081b9ce0`; they are not meant to be combined with anything.
+
+## Tested builds
+All for firmware 5.0.1.2787. SHA-256 of the built `.mnf` (the build is deterministic, so your build must give the same hash).
+
+| Mods | SHA-256 | Status |
+|---|---|---|
+| 002 (v3) | `42c0c78f70bf05fec71f7ebaa3a97bec96276d02975982943aab786f5513e0f5` | tested on the device |
+| 003 (v7) | `456788cf332f5805257411a46f2b41497b107a3d9f83fdc9c115b3128a63a8c0` | tested on the device |
+| 002 (v3) + 003 (v7) | `a4c1f82d7de022d1fa01c80a5c7f11d3c4f9b413c4dc878787c308b349136860` | tested on the device (osc page spacing, Shift + step channel incl. power cycle) |

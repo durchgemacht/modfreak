@@ -30,14 +30,14 @@ Mods are distributed as **patch files** (`patch.json`), never as modified firmwa
 | [003a_trampoline_test](mods/003a_trampoline_test/README.md) | Test only: appends code to the CM4 image (longer image), no visible change. | tested on the device |
 | [003b_path_diagnostic](mods/003b_path_diagnostic/README.md) | Test only: found the code path of the panel buttons (a step press sets a marker channel). | tested on the device |
 
-All mods are for firmware **5.0.1.2787** and only change the CM4 image.
+All mods are for firmware **5.0.1.2787** and only change the CM4 image. Mods can be **combined** into one package; slots for appended code and the tested combinations are listed in [mods/README.md](mods/README.md).
 
 ## Tools
 Python 3, standard library only.
 
 | Tool | Purpose |
 |---|---|
-| [tools/build_mnf.py](tools/build_mnf.py) | Builds a modified `.mnf` from the official package and a `patch.json`. Only CM4/CM7 may be patched; it checks the old bytes, recomputes the XOR sum and verifies the result. It can also append code at the end of an image (length field and padding are updated) and encodes `{bl …}` / `{b.w …}` / `{word …}` tokens for their final address. |
+| [tools/build_mnf.py](tools/build_mnf.py) | Builds a modified `.mnf` from the official package and one or more `patch.json` (combined mods; overlapping patches are refused). Only CM4/CM7 may be patched; it checks the old bytes, recomputes the XOR sum and verifies the result. It can also append code at the end of an image (length field and padding are updated) and encodes `{bl …}` / `{b.w …}` / `{word …}` tokens for their final address. |
 | [tools/extract_for_ghidra.py](tools/extract_for_ghidra.py) | Strips the headers so the images can be loaded into Ghidra; checks XOR, length and reset vector. |
 | [tools/disasm.py](tools/disasm.py) | Disassembles part of an image. Uses `llvm-objdump` from Apple's Command Line Tools (macOS). |
 | [tools/xrefs.py](tools/xrefs.py) | Finds calls (BL/B.W) and 32-bit literals referring to an address. |
@@ -51,6 +51,7 @@ Setting up Ghidra for these images: [ghidra/README.md](ghidra/README.md).
    ```bash
    python3 -I tools/build_mnf.py <official-5.0.1-package> mods/002_wide_volume_bar/patch.json <output-folder>/minifreak_5_0_1_mod002.mnf
    ```
+   Several mods: list several `patch.json` files before the output (see [mods/README.md](mods/README.md)).
    The source can be the official `.zip`/`.mnf` or the unpacked folder. The output must end in `.mnf`; write it to a folder outside the repository.
 3. Back up your presets.
 4. Flash with **MiniFreak V** → Firmware Update → "Upload from file". After "Update Successful", wait for the reboot (about 1 minute) and do not switch the device off.
@@ -58,7 +59,7 @@ Setting up Ghidra for these images: [ghidra/README.md](ghidra/README.md).
 
 ## Safety rules for new mods
 - Only patch the **CM4/CM7** images, **never the ui_\* images**: the bootloader key combination probably depends on them.
-- Don't shift existing code or data: change bytes in place, or **append** new code at the end of the image (`"append": true` in `patch.json`, tested with mods 003a/003) and reach it with a redirected `bl`/`b.w`.
+- Don't shift existing code or data: change bytes in place, or **append** new code behind the end of the image (`"append": true` in `patch.json`, tested with mods 003a/003) at the mod's own slot (see [mods/README.md](mods/README.md)) and reach it with a redirected `bl`/`b.w`.
 - Check every claim about the code in the disassembly before patching.
 
 ## Open questions

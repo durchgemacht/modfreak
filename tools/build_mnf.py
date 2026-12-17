@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 durchgemacht
-"""Build a modified .mnf from an original package and a patch file.
+"""Build a modified .mnf from an original package and one or more patch files.
 
 Usage:
-    python3 -I build_mnf.py <original-folder|.mnf> <patch.json> <output.mnf>
+    python3 -I build_mnf.py <original-folder|.mnf> <patch.json> [<patch.json> ...] <output.mnf>
+
+Several patch files (mods) are combined into one package. Before anything is
+written, all byte ranges of all patches are checked: no two patches (of the
+same or of different mods) may touch the same byte. The result does not
+depend on the order of the patch files.
 
 patch.json:
     {
@@ -29,8 +34,11 @@ these tokens are allowed; they are encoded for the address where they end up:
 Two kinds of patch:
 - replace (default): "old" and "new" have the same length, "old" must match
   the image exactly, and the bytes must lie inside the image.
-- append ("append": true, no "old"): "new" is added at the current end of the
-  image; "address" must be exactly that end. The length field (header offset 8)
+- append ("append": true, no "old"): "new" is added behind the end of the
+  original image, at its own fixed "address" (its slot, see mods/README.md).
+  The address may lie behind the current end; the gap is filled with zeros
+  (when a mod with a lower slot is not part of the build). Append patches are
+  applied in address order, after all replace patches. The length field (header offset 8)
   grows, the payload is padded with zeros to round_up(length + 8, 32) bytes,
   which is the rule all original CM4/CM7 images follow. The new end must stay
   below the next 128 KB boundary after the original end (assumed flash sector
@@ -180,9 +188,11 @@ def check_image(data: bytes, name: str) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) != 4:
+    if len(sys.argv) < 4:
         raise SystemExit(__doc__)
-    src, patch_file, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+    src, patch_files, out = Path(sys.argv[1]), [Path(a) for a in sys.argv[2:-1]], Path(sys.argv[-1])
+    if len({f.resolve() for f in patch_files}) != len(patch_files):
+        die("the same patch file is given twice")
     src_r, out_r = src.resolve(), out.resolve()
     if out_r == src_r or (src.is_dir() and src_r in out_r.parents):
         die("output must not overwrite the original or be inside the original folder")
@@ -191,9 +201,12 @@ def main() -> None:
 
     info_raw, read, meta = open_package(src)
     info = json.loads(info_raw)
-    spec = json.loads(patch_file.read_text())
-    if spec.get("base_version") != info["version_number"]:
-        die(f"patch is for {spec.get('base_version')}, package is {info['version_number']}")
+    all_patches = []  # (patch file, patch)
+    for pf in patch_files:
+        spec = json.loads(pf.read_text())
+        if spec.get("base_version") != info["version_number"]:
+            die(f"{pf}: patch is for {spec.get('base_version')}, package is {info['version_number']}")
+        all_patches += [(pf, p) for p in spec["patches"]]
 
     images = sorted(info["images"], key=lambda i: i["image_num"])
     originals = {}
@@ -202,38 +215,57 @@ def main() -> None:
         originals[name] = read(name)
         check_image(originals[name], name)
 
+    # Overlap check over all patches of all mods, before anything is changed
+    ranges = []  # (role, start, end, label)
+    for pf, p in all_patches:
+        if p["image"] not in ALLOWED:
+            die(f"{pf}: image {p['image']} must not be changed (only {', '.join(ALLOWED)})")
+        addr = int(p["address"], 16)
+        ranges.append((p["image"], addr, addr + len(parse_bytes(p["new"], addr)),
+                       f"{pf.parent.name or pf.name} @ {p['address']}"))
+    ranges.sort()
+    for a, b in zip(ranges, ranges[1:]):
+        if a[0] == b[0] and b[1] < a[2]:
+            die(f"patches overlap: {a[3]} (to 0x{a[2]:08x}) and {b[3]}")
+
+    # replace patches first, then append patches in address order
+    order = [x for x in all_patches if not x[1].get("append")]
+    order += sorted((x for x in all_patches if x[1].get("append")),
+                    key=lambda x: (x[1]["image"], int(x[1]["address"], 16)))
+
     modified = {n: bytearray(d) for n, d in originals.items()}
     expected_diff = {n: set() for n in originals}
     appended = {n: bytearray() for n in originals}
-    for p in spec["patches"]:
+    for pf, p in order:
         role = p["image"]
-        if role not in ALLOWED:
-            die(f"image {role} must not be changed (only {', '.join(ALLOWED)})")
         name = next(i["file_name"] for i in images if role_of(i["file_name"]) == role)
         data = modified[name]
         base = ALLOWED[role]
         addr = int(p["address"], 16)
         length = length_of(data)
         new = parse_bytes(p["new"], addr)
+        tag = pf.parent.name or pf.name
 
         if p.get("append"):
             if "old" in p:
                 die(f"{p['address']}: an append patch has no 'old'")
-            if addr != base + length:
-                die(f"{p['address']}: append must start at the image end 0x{base + length:08x}")
+            if addr < base + length:
+                die(f"{p['address']}: append must start at or behind the image end 0x{base + length:08x}")
             if addr % 4 or len(new) % 4:
                 die(f"{p['address']}: append address and length must be multiples of 4")
             orig_end = base + length_of(originals[name])
             limit = (orig_end + SECTOR - 1) // SECTOR * SECTOR
             if addr + len(new) > limit:
                 die(f"{p['address']}: appended code would cross 0x{limit:08x}")
-            new_len = length + len(new)
-            body = data[HEADER_SIZE:HEADER_SIZE + length] + new
+            gap = bytes(addr - (base + length))
+            new_len = length + len(gap) + len(new)
+            body = data[HEADER_SIZE:HEADER_SIZE + length] + gap + new
             body += bytes(payload_size(new_len) - len(body))
             data[HEADER_SIZE:] = body
             struct.pack_into("<I", data, 8, new_len)
-            appended[name] += new
-            print(f"  {role} @ {p['address']}: appended {len(new)} bytes, length "
+            appended[name] += gap + new
+            gap_note = f" after {len(gap)} zero bytes" if gap else ""
+            print(f"  [{tag}] {role} @ {p['address']}: appended {len(new)} bytes{gap_note}, length "
                   f"0x{length:x} -> 0x{new_len:x}")
             continue
 
@@ -250,7 +282,7 @@ def main() -> None:
         if off + len(new) > length_of(originals[name]):
             die(f"{p['address']}: replace patches inside appended code are not supported")
         expected_diff[name].update(foff + i for i in range(len(new)) if old[i] != new[i])
-        print(f"  {role} @ {p['address']}: {old.hex(' ')} -> {new.hex(' ')}")
+        print(f"  [{tag}] {role} @ {p['address']}: {old.hex(' ')} -> {new.hex(' ')}")
 
     for name, data in modified.items():
         if expected_diff[name] or appended[name]:
