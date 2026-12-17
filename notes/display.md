@@ -96,5 +96,25 @@ The pointers `0x10000258`–`0x10000270` are in .data. Initially they point to e
 ### Osc page (function around `0x08172e00`)
 - Osc 1: r8=4, r9=5, r10=6 (Wave/Timbre/Shape), s16=10 (Volume 1). Osc 2 branches off at `0x08173212`.
 - It fetches values via `[this+0x668]->vtable[0xc](param)`, scaled to 0..63 (`sbfx #9`).
-- Icons: cursor (17,18), (54,22), (93,22), each followed by `0x0817a45c(id, value*2)`.
-- **Volume bar:** cursor (125,16), `bar(3, 32, vol*2+1, 1, 0)`. → **Mod 002** makes it 6 pixels wide at x=122.
+- Icons (corrected 2026-12-17): `0x0817a45c(id, value*2)` after a cursor move. The icon command (`0x081a6bbc`) only carries sprite id 0–5 and a fill value 0–127, so the **shape and size of the glassware are fixed in the ui_screen**; the CM4 only sets position and value.
+  | Icon | Cursor set at | Cursor | Sprite id | Value |
+  |---|---|---|---|---|
+  | Test tube (Wave) | `0x08172f46`/`0x08172f48` | (17,18) | 2 | param 4 ×2 |
+  | Bottle (Timbre) | `0x08173100`/`0x08173102` | (56,18) | 3 | param 5 ×2 |
+  | Flask (Shape) | `0x081730e6`/`0x081730e8` | (95,18) | 4 | param 6 ×2 |
+  | Placeholder instead of bottle | `0x08172f72`/`0x08172f74` | (54,22) | 5 | 0 |
+  | Placeholder instead of flask | `0x08172f9c`/`0x08172f9e` | (93,22) | 5 | 0 |
+  The placeholder branch depends on stack flags `[sp+0xc]`/`[sp+0x10]` (probably "parameter unused for this osc type", not checked). Osc 2 sets `r11 = 2` at `0x08173212` and runs the same code, so the coordinates apply to both oscillators.
+- Measured from a device photo (original firmware, 2026-12-17): the cursor is the **left edge** of the sprite (the left edges in the photo match the cursor spacing 39/39 and the bar at x=125). Approximate sprite widths (±1 px, glow in the photo): test tube ≈ 11, bottle ≈ 19, flask ≈ 25 px. Resulting gaps in the original: ≈ 28 / 20 / 5 px (with mod 002: ≈ 28 / 20 / 2 px), i.e. visibly uneven.
+- **Volume bar:** cursor (125,16), `bar(3, 32, vol*2+1, 1, 0)`. → **Mod 002** v1 makes it 6 pixels wide at x=122; v2 (2026-12-17) also moves icons/bar to x = 10 / 37 / 71 / 112 (placeholders 35 / 69) for margins 10 and computed gaps 16/15/16; on the device the middle icons looked 1 px too far left, so v3 uses 10 / 38 / 72 / 112 (placeholders 36 / 70). The photo-based sprite widths are therefore only accurate to about 1 px.
+
+### FX page (function `0x081737a0`, checked 2026-12-17)
+- Reads its values from a different param-group interface (`[this+0x66c]`, osc page uses `+0x668`). Per FX slot (`this+0x6b2` = selected slot/type range) it loads a type index and 3 value indices: slot A 0 / 2,3,4; slot B 9 / 11,12,13; slot C 0x12 / 20,21,22 (= Time / Intensity / Amount, matches the user's observation; the index-to-name mapping of this group is not verified).
+- Draws the **same three glassware sprites** (ids 2/3/4) with the **same coordinates as the osc page, but its own instructions**:
+  | Icon | Cursor x set at (`movs r1`) | Cursor |
+  |---|---|---|
+  | Test tube | `0x081738fe`, `0x08173ab0` | (17,18) |
+  | Bottle | `0x08173918`, `0x08173b82`, `0x08173baa` | (56,18) |
+  | Flask | `0x08173934` | (95,18) |
+  y = 18 is set by `movs r2,#0x12` right before each. No placeholder sprite and no bar call in this function.
+- Consequence: moving the osc page icons does **not** move the FX page icons; both must be patched separately.
