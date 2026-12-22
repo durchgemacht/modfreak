@@ -23,6 +23,8 @@ Other buttons, knobs and keys are not affected. After each marker the original p
 python3 -I tools/build_mnf.py <official-5.0.1-package> mods/003b_path_diagnostic/patch.json <output-folder>/minifreak_5_0_1_mod003b_diag.mnf
 ```
 
+Note (2026-12-22): the padding rule in `build_mnf.py` was corrected later (see `notes/firmware_format.md`). This is the only build it affects: rebuilt today, the CM4 image has 4 instead of 36 zero bytes at the end and the file has a different SHA-256. The flashed file had 36, and the device accepted it.
+
 Checked (2026-12-16): the disassembly of the built image shows the four `bl` to the four entries and the appended code as in `diag.s`; marker values `0xc00`/`0x1400`/`0x1c00`/`0x2400` decode to channels 2/3/4/5; only the 16 hook bytes and the header differ in the original range; the other 6 images are identical.
 
 ## Risk

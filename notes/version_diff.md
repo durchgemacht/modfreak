@@ -25,7 +25,7 @@ Compared: `4.0.1.2229` (build date 2025-06-18) and `5.0.0.2765` (2026-09-10). Ad
 - Shared memory to the CM7: the parameter block `0x3800000C + 2*n` ends at `0x380001BC` in 4.0.1 and at `0x380001CC` in 5.0.0. The SRAM4 areas behind it move by 0x10 as well (`0x38000320 → 0x38000330`, `0x38000410 → 0x38000420`).
 - The CM7 copies the block in its audio code (`0x08000a7e…`, inside the ITCM copy) with `memcpy(…, 0x1b0)` in 4.0.1 and `memcpy(…, 0x1c0)` in 5.0.0, 25–26 times (once per voice and buffer).
 
-**Parameter name table.** It is one `char*` array for all groups, indexed by global number (synth 0–223, then FX, Ctrl, …): 4.0.1 `0x081afe20`, 5.0.0 `0x081b2594`, 5.0.1 `0x081b259c`. 4.0.1 has 546 entries, 5.0.0 has 587. Differences:
+**Parameter name tables.** The `char*` tables of the groups (edit, synth, FX, Ctrl, …) follow each other directly. The synth table starts at 4.0.1 `0x081afe24`, 5.0.0 `0x081b2598`, 5.0.1 `0x081b25a0` and is read with index `param - 1`. The indices below count from the slot before it (the last edit name, "Favorites Page"), so that they match the synth parameter numbers. Counted like this, 4.0.1 has 546 entries and 5.0.0 has 587. Differences:
 
 | Index (5.0.0) | New in 5.0.0 |
 |---|---|
@@ -39,7 +39,7 @@ Compared: `4.0.1.2229` (build date 2025-06-18) and `5.0.0.2765` (2026-09-10). Ad
 | 285–304 | MxCtrl Bipolar User Dest/Amount, MxCtrl Vector User Dest/Amount (×5 each, Ctrl group after the chord parameters) |
 | 541 | `VCF_Fm` (calibration list, between "VCA offset" and "VCA_Offset_Reset") |
 
-4.0.1 had 216 synth parameters, but only 206 names. Its parameters 206–215 therefore had no name. 5.0.0 uses them, plus the 8 new ones, for Filter FM, Pan and the 15 "MxCtrl" values. Index 206 stays empty.
+4.0.1 had 216 synth parameters, but its name table only covers 1–205. Its parameters 206–215 therefore had no name. 5.0.0 uses them, plus the 8 new ones, for Filter FM, Pan and the 15 "MxCtrl" values. Index 206 stays empty.
 
 Other new CM4 strings:
 - In the MNF_Edit name list: "Mx Assign" and "Octave Tune 2" (next to "Mx Cursor", "Mx Page", "Mx Mode", "Octave Tune").

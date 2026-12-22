@@ -25,7 +25,8 @@ Tables of pointers to UI texts (selection):
 
 | Address | Contents |
 |---|---|
-| `0x081b259c` | **Synth parameter names** (224 entries, see below) |
+| `0x081b24f0` | **`MNF_Edit` names** (44 entries, index = edit param id, see below) |
+| `0x081b25a0` | **Synth parameter names** (223 entries, index = param − 1, see below) |
 | `0x081b29a8` | Scale, Root, User Scale Note, Chord … (probably another parameter group) |
 | `0x081b2a64` | Note values 1/32t … 1/1, Step En … (sequencer) |
 | `0x081b2cc0` | Run, Loop, LP/BP/HP/Notch, **oscillator types** (Basic Waves, SuperWave, Harmo, KarplusStr, VAnalog …) |
@@ -342,12 +343,13 @@ Found while preparing mod 003 (MIDI channel shortcut), 2026-12-16.
 - **The CM4 never touches the flash controller** (no literal `0x52002000…0x520021ff`), so it cannot write internal flash at run time; littlefs must live on external storage. The CM7 uses `FLASH` only for the latency setting (see `firmware_format.md`). So only the updater writes this area.
 - Flash geometry (inferred, 2026-12-16): the firmware reads `DBGMCU_IDCODE` (`0x5C001000`) only for the silicon revision (`>> 16`, compared with `0x1000`/`0x2000`, HAL style), never for the device id, and does not read the flash size register. Indirect evidence: dual core (CM4 + CM7, HSEM), CM4 stack in D2 SRAM via the `0x10000000` alias, CM4 code in bank 2 at `0x08120000` with bank 2 starting at `0x08100000` → STM32H745/747/755/757 with 2 MB flash. All of these have **128 KB sectors**. Not confirmed by reading the chip marking. `0x081b9ce0` is in the sector `0x081a0000…0x081bffff`, which the firmware itself occupies, so ~25 KB (`0x6320` bytes) after the image are in a sector that nothing else can use.
 - **Wrapper draft assembled** (v1) with `clang -target thumbv7em-none-eabi` (Apple command line tools): 52 bytes (48 code + 1 literal `0x1000b580`). The two branches to fixed addresses (`bl 0x081348ac`, `b.w 0x08143864`) have to be encoded for the final address; `clang` alone cannot link to absolute addresses (no `ld.lld`), so the encoding is computed by the build tool.
-- **Padding rule** checked on all 16 original CM4/CM7 images (2.0.0–5.0.1): payload size = `round_up(length + 8, 32)`, filled with zeros (fx/UI images have no padding).
+- **Padding rule** checked on all 16 original CM4/CM7 images (1.1.0–5.0.1): payload size = `(length // 32 + 1) * 32`, i.e. 1–32 zero bytes (fx/UI images have no padding). Corrected 2026-12-22, see `firmware_format.md`; the old rule `round_up(length + 8, 32)` differs only for lengths with `length % 32 == 28`.
 - **`tools/build_mnf.py` extended (2026-12-16):** `"append": true` patches add bytes at the image end (length field, padding and XOR updated, limit = next 128 KB boundary); hex strings accept `{bl 0x…}`, `{b.w 0x…}`, `{word 0x…}` tokens, encoded for their final address. Checks: mods 001/002 rebuild byte-identical to the tested builds; the branch encoder reproduces all 7631 `bl`/`b.w` instructions of the CM4 image; a trampoline test build (`bl 0x081b9ce0` at `0x081449c4`, appended `b.w 0x08143864`) disassembles as intended; 7 invalid patch files are rejected.
 - **Plan:** grow the CM4 image by appending the wrapper at `0x081b9ce0` (update the length field at header offset 8, keep the payload a multiple of 32 bytes, recompute the XOR byte). `info.json` holds no sizes or hashes. **Risk: a longer image has never been tested by us** (the bootloader might limit the size). **Mitigating fact (2026-12-16):** the official images vary in length from version to version, so the update path already handles different sizes:
 
 | Version | CM4 length | CM4 end | CM7 length | CM7 end |
 |---|---|---|---|---|
+| 1.1.0.1080 | `0x08227c` | `0x081a227c` | `0x050344` | `0x08050344` |
 | 2.0.0.1478 | `0x09488c` | `0x081b488c` | `0x059940` | `0x08059940` |
 | 2.0.0.1634 | `0x0948c4` | `0x081b48c4` | `0x059940` | `0x08059940` |
 | 3.0.0.1959 | `0x095ec0` | `0x081b5ec0` | `0x07f760` | `0x0807f760` |
@@ -356,7 +358,7 @@ Found while preparing mod 003 (MIDI channel shortcut), 2026-12-16.
 | 5.0.0.2765 | `0x099cd8` | `0x081b9cd8` | `0x080d48` | `0x08080d48` |
 | 5.0.1.2787 | `0x099ce0` | `0x081b9ce0` | `0x080d48` | `0x08080d48` |
 
-The CM4 grew by about 21 KB from 2.0.0 to 5.0.1, and by 8 bytes from 5.0.0 to 5.0.1. The CM7 even crossed a 128 KB boundary (`0x08080000`) with 5.0.0. The load addresses and the CM4 reset vector (`0x08123771`) never changed. A CM4 that is 4 bytes longer than 5.0.1 is far inside what the official updates already did.
+The CM4 grew by about 21 KB from 2.0.0 to 5.0.1, and by 8 bytes from 5.0.0 to 5.0.1. The CM7 even crossed a 128 KB boundary (`0x08080000`) with 5.0.0. The load addresses never changed, and the CM4 reset vector (`0x08123771`) has been the same since 2.0.0 (1.1.0: `0x0812370d`). A CM4 that is 4 bytes longer than 5.0.1 is far inside what the official updates already did.
 - **Device test 2026-12-16 (`mods/003a_trampoline_test`): successful.** A CM4 image 4 bytes longer than the original was accepted, and the device behaves exactly as before. Recovery paths stay the same. **Correction (2026-12-16):** the hook `0x081449c4` is in `0x0814499c`, which turned out not to be on the hardware path, so this test only proved that a **longer image is accepted and runs normally**. That appended code really runs (and the `bl`/`b.w` encodings are right) was proven later by `mods/003b_path_diagnostic` and mod 003 v3.
 
 ## Saving the settings (2026-12-16)
@@ -396,13 +398,13 @@ Host IDs (`group << 12 | index`), from the "get value by ID" function `0x0813341
 ## `MNF_Edit` (edit / UI state parameters)
 - 51 `int16` values at `synth + 4` (ids 0–50, `cmp #0x32`). Get `0x08133120`, set **`0x08139990`** (vtable `0x081ad000`); SetEdit stores the value and calls listeners via the global object table (`+0x48` → `0x081698dc`, …). The inlined copy in `0x0813a310` (below) shows the full list: `+0x48` → `0x081698dc`, `+0x24` → `0x08160f7c`, `+0x18` → `0x0819d55c`, `+0x0c` → `0x0815d5b8`, `+0x08` → router `0x08160418`.
 - **Edit param 40** is written by `0x0813a310(state)`, a callback installed at `0x08145a88` (next to the host link setup): `state == 0` → 40 = `0x7fff`; `state == 1` → resets the host connection object `0x100048b0` (`+0` = 0, `+0x30` = 0), calls `0x0814beb4` and `0x08149ea8`, and sets 40 = 0; other states → 0. Readers: only the two Knob Send CC cases (`0x081654ba`, `0x08165556`) and, via the listener, router flag `+0x29`.
-- **Hypothesis: edit param 40 = "MiniFreak V connected".** It fits the manual ("incoming CCs are ignored while connected to MiniFreak V") and the host link, but the meaning of `state` is not proven yet.
+- **Hypothesis: edit param 40 = "MiniFreak V connected".** It fits the manual ("incoming CCs are ignored while connected to MiniFreak V") and the host link, but the meaning of `state` is not proven yet. **Strong support (2026-12-22):** entry 40 of the edit name table `0x081b24f0` is `VST_IsConnected`. The code at `0x081797e4` indexes this table without an offset.
 
 ## `GetParamFlags` at `0x0813c8cc`
 A switch (`tbb` at `0x0813c8d6`) over param 1–223. The return value is a constant or a byte from the table `0x081ac120`. The values per parameter are in `synth_params_5_0_1.md`.
 
 ## Synth parameters: number → name
-- The complete list is in **`synth_params_5_0_1.md`**, generated by `tools/param_names.py` from the table at `0x081b259c`.
+- The complete list is in **`synth_params_5_0_1.md`**, generated by `tools/param_names.py` from the table at `0x081b25a0`. The firmware reads it with index `param - 1` and the bound `0xDE` (e.g. `0x081724da`, `0x08179c8c`).
 - The indexing is confirmed several times:
   - 1–10 = oscillator 1, 11–20 = oscillator 2. The flags are identical.
   - 86 = Vibrato Depth and 202 = Vib Rate. These are the two numbers hard-coded in the code.
@@ -412,7 +414,7 @@ A switch (`tbb` at `0x0813c8d6`) over param 1–223. The return value is a const
   - 29–32 Attack/Decay/Sustain/Release
   - 79 Voicing
 - **87–186 have no name.** 96–186 are 91 = 7 × 13 entries. Hypothesis: the **modulation matrix**.
-- Param 0 is called "Favorites Page", probably not a real synth parameter.
+- **Param 0 has no name.** "Favorites Page" (`0x081b259c`) is entry 43, the last one, of the `MNF_Edit` name table `0x081b24f0` directly before it. So 120 synth parameters have names (corrected 2026-12-22, issue #1).
 
 ## Ghidra names in the CM4 project (assigned)
 `Reset_Handler`, `SystemInit`, `main`, `Preset_set_Synth`, `Preset_get_Synth`, `Preset_set_FX`, `Log_WriteStr`, `Log_WriteInt`, `SetSynthParam`, `GetParamFlags`
