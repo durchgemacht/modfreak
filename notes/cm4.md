@@ -206,6 +206,13 @@ All setting ids found in the menu table (5.0.1):
 
 Ids `0x0c`, `0x13–0x1e` and `0x30–0x6f` have no menu entry (internal settings or unused).
 
+### Hidden "Debug" menu and "Click To Load" (2026-12-22)
+- The menu entry **"Debug"** (`0x081b51f4`, pointer at `0x081b52a8`) is not a child of the Utility menu (built at `0x0817fbe4`). It has five children: Calib, **Click To Load**, HW UI, SD Name Preserve, Format FileSystem.
+- **How to open it: hold Osc Select, press Filter Type.** This is combo id 56 = controls 32 + 44 in the combo table `0x081b83e4`. The default combo handler `0x08164020` passes it to `0x0819877c`, whose `tbb` case 56 (`0x0819884e`) opens the Debug entry. **Confirmed on the device (5.0.1 with mods 002 + 003): the menu opens.** These mods do not touch the combo table or this code, so the original firmware should behave the same (not tested separately).
+- Control ids derived from the code: 30 = Preset encoder click, 32 = Osc Select, 44 = Filter Type. The combo above confirms 32 and 44.
+- **Click To Load** (setting `0x10`, factory value `0x7fff` = on, defaults table `0x081afb64`, indexed by id − 2): the preset browse function `0x0818f764` reads it at `0x0818f79c`. If it is 0, turning the Preset encoder calls the preset load directly (`0x0818f7aa`); otherwise the preset is only shown and the encoder click loads it (`0x0818f300`, control id `0x1e`). So **Off = presets load while turning, without a click.** **Confirmed on the device (2026-12-22): with Off, turning the encoder loads the presets without a click.** The setting survives a restart (also confirmed on the device).
+- **Careful:** the same menu contains "Format FileSystem" (probably erases the stored presets) and "Calib" (single steps of the analog calibration). Back up the presets first and do not confirm these.
+
 ## MIDI router (Local Control, MIDI Seq/Synth)
 Object **`0x10008bb4`** (= `*(0x10000100 + 0x08)`), constructor `0x081601ac`, vtable `0x081b06e4`. Class with two inputs (second base at `+0x10`, vtable `0x081b06fc`). Each input has up to 3 output slots (`connect(link, slot)` = vtable `+0x04`, `0x08160084`; slot `0xff` = first free).
 
