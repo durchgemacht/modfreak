@@ -3,12 +3,12 @@
 > Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
 Generated automatically by `tools/param_names.py` from the CM4 image.
-Names from the table at `0x081b259c`. Flags: `0x10` = value passed to the CM7 unchanged, `0x08` = value halved, other values not yet understood.
+Names from the table at `0x081b25a0` (index = number - 1; number 0 has no name). Flags: `0x10` = value passed to the CM7 unchanged, `0x08` = value halved, other values not yet understood.
 In SRAM4, parameter *n* is at `0x3800000C + 2*n` (int16).
 
 | No. | Hex | Name | Flags (GetParamFlags) |
 |---|---|---|---|
-| 0 | `0x00` | Favorites Page | – |
+| 0 | `0x00` | *(empty, unused)* | – |
 | 1 | `0x01` | Coarse 1 | Tab+0x8 = `0x0e` |
 | 2 | `0x02` | Fine 1 | Tab+0x0 = `0x0a` |
 | 3 | `0x03` | Type 1 | Tab+0x10 = `0x03` |

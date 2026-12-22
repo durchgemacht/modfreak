@@ -2,13 +2,14 @@
 
 > Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
-As of 2026-12-11. Checked against all 49 MiniFreak images (7 versions × 7 images).
+As of 2026-12-22. Checked against all 56 MiniFreak images (8 versions × 7 images).
 
 ## Available packages
 Official packages as downloaded from Arturia. They are **not included** in this repository.
 
 | Package | Version / build | Date | Form |
 |---|---|---|---|
+| `MiniFreak_Firmware_Update_1_1_0_1080.mnf` | 1.1.0.1080 | 2022-11-21 | `.mnf`, same structure |
 | `minifreak__2_0_0_1478.mnf` | 2.0.0.1478 | 2023-12-07 | `.mnf` = **ZIP archive (uncompressed)** with info.json + 7 .bin |
 | `minifreak__2_0_0_1634/` | 2.0.0.1634 | 2024-04-19 | unpacked |
 | `minifreak__3_0_0_1959_0/` | 3.0.0.1959 | 2024-12-09 | unpacked |
@@ -42,12 +43,13 @@ Evidence:
 
 ## 64-byte header of each .bin
 - Byte 0 is always `0x80`.
-- **Byte 1 = XOR of all bytes from offset 64 on.** This holds for all 49 images.
+- **Byte 1 = XOR of all bytes from offset 64 on.** This holds for all 56 images.
 - Offset 8 holds the length of the actual firmware (uint32, little endian).
 - All other header bytes are 0.
 
 ## Padding
-- For CM4 and CM7 the firmware is followed by 8–32 zero bytes, so the payload is a multiple of 32 bytes (256-bit flash word of the H7).
+- For CM4 and CM7 the firmware is followed by 1–32 zero bytes, so the payload is a multiple of 32 bytes (256-bit flash word of the H7): payload size = `(length // 32 + 1) * 32`. If the length is already a multiple of 32, a full 32 bytes are added.
+- This holds for all 16 CM4/CM7 images (1.1.0–5.0.1). An earlier version of this note said `round_up(length + 8, 32)`; the 1.1.0 CM4 disproves that (length `0x8227c`, only 4 zero bytes). Reported in issue #1.
 - fx and UI have no padding.
 
 ## No encryption

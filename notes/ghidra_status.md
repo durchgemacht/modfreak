@@ -27,6 +27,6 @@ Not imported yet: fx, ui_*.
 - **Saving:** `Cmd+S` after every step. Ghidra also takes a recovery snapshot every 5 minutes, which is offered on opening after a crash.
 - **`F` after `D`:** for large functions it takes a few seconds until the FUNCTION box appears.
 - **Virtual methods** (C++) are often not recognized as functions by auto-analysis. You recognize them by `LAB_…+1` with `XREF[0,n]`. Then press `F` by hand.
-- **The decompiler can miscalculate**, e.g. for the ITCM copy loop. When in doubt, look at the listing or the literal pool, or cross-check with `tools/disasm.py`.
+- **The decompiler can miscalculate**, e.g. for the ITCM copy loop. When in doubt, look at the listing or the literal pool, or cross-check with `tools/disasm.py`. FPv5 instructions (CM7) are a known case, see `ghidra/README.md`.
 - Several open programs run in separate CodeBrowser windows. Close windows you don't need; that saves memory.
 - In the language dialog the filter sometimes doesn't work. The correct row is **ARM · Cortex · 32 · little · default**.

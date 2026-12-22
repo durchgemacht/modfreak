@@ -92,6 +92,7 @@ As above, without the CM4 row. The stack ends at `0x24080000`, i.e. at the end o
 - **Optional: name peripheral registers.** With the "SVD-Loader" script (GitHub, for Ghidra) and ST's SVD file for the chip, addresses like `0x58024400` are labelled automatically as `RCC`. Which exact H7 or G0 is fitted is not known yet (see notes).
 
 ## Notes and open points
+- **FPv5 instructions are missing on the CM7 and fx.** The language `ARM:LE:32:Cortex` (Ghidra 12.2) does not include Ghidra's ARMv8 instruction file, which defines `VMAXNM`, `VMINNM`, `VRINT…` and `VSEL…`. They are decoded as `cdp2`, so the decompiler output for such code (min/max/clamp, float selection) is not reliable. The CM7 image of 5.0.1 contains about 500 of them. Cross-check DSP code with `tools/disasm.py`, which decodes them. (Pointed out in issue #1; checked in the language files, not in the Ghidra UI.)
 - **The CM4 starts at `0x08120000`, not at the start of flash bank 2 (`0x08100000`).** This is proven by pointer analysis: 1691 hits on string starts; the next best address had 628. What is in `0x08100000–0x0811FFFF` (bootloader? data?) is unknown. It is not in the update package.
 - **Chip families**, proven by peripheral addresses in the code:
   - **CM4/CM7/fx: STM32H7.** RCC is at `0x58024400`. CM4/CM7 also use HSEM (`0x58026400`), the synchronization between the cores. That points to a dual-core H7 (H745/H747/H755/H757).

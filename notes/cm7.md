@@ -31,14 +31,16 @@ Log prefixes from `0x0807d9c8`: "Info- ", "Error- ", "Stack ov…".
 - The handler saves FPU registers (`vpush d8–d14`) and uses 244 bytes of stack. In the decompiler it is about 5300 lines long, because the compiler inlines a lot and unrolls loops 8 times (the `& 7` nesting).
 - Constants in the ITCM literal pool:
   - `0x434` → `0x40020410` = DMA2 Stream0 registers. `+4` is **NDTR**: the handler uses it to decide which half of the double buffer to fill.
-  - `0x454` → `0x38000000` = **SRAM4**, the memory shared with the CM4. Spin-wait on the flags `+0x5ed`/`+0x5f5`. If flag `+9` is set, the voices are reconfigured.
+  - `0x454` → `0x38000000` = **SRAM4**, the memory shared with the CM4. Spin-wait on `+0x5ed`, then flag `+9` is read (`0x112–0x12c`). If it is set, the voices are reconfigured and the flag is cleared (`0x3e16–0x3e34`).
   - `0x430`, `0x3e4c` → `0x200023b8`, `0x3e54` → `0x20019938`: **6 objects of `0x3e18` bytes each** = very likely the **6 voices**. For each sub-object the virtual method at vtable offset `0x28` is called.
   - `0x42c` → `0x2001ac08`: object whose first function is called at the start. The result (16 bits) is stored at `+4`. Purpose unknown.
 
 ## Shared memory SRAM4 (`0x38000000`)
 The CM4 side is described in `cm4.md`:
 - `+0x0C + 2*n`: synth parameter *n* (int16). The CM4 writes, the CM7 reads.
-- `+0x5ec/+0x5ed/+0x5f4/+0x5f5`: lock/handshake flags. The CM4 uses `…ec`/`…f4`, the CM7 `…ed`/`…f5`.
+- `+0x5ec/+0x5f4` and `+0x5ed/+0x5f5`: two lock/handshake pairs. **Each pair guards one data area, and both cores use both pairs** (corrected 2026-12-22, issue #1; an earlier version assigned one pair to each core):
+  - **`+0x5ec`/`+0x5f4` = synth parameter block.** CM4: e.g. `SetSynthParam` (`0x0813ca2e`) waits for `+0x5f4 == 0`, sets both, writes, clears both. CM7 (ITCM `0x07d8–0x07fe`): if `+0x5f4 == 0`, sets both, copies `0x1c0` bytes and clears both. If it is taken, the CM7 does **not** wait but skips the copy and goes on with its previous local copy.
+  - **`+0x5ed`/`+0x5f5` = flag `+0x09`.** CM4 (`0x08142176`): waits for `+0x5f5 == 0`, sets the flag. CM7: reads it at ITCM `0x112–0x12c` (waits for `+0x5ed == 0`, sets only `+0x5f5` meanwhile), clears it at `0x3e16–0x3e34` (waits for `+0x5f5 == 0`).
 - `+0x09`: flag "reconfigure voices" (the CM7 checks it in the audio IRQ).
 
 ## Memory map for Ghidra

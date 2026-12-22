@@ -39,7 +39,7 @@ Two kinds of patch:
   The address may lie behind the current end; the gap is filled with zeros
   (when a mod with a lower slot is not part of the build). Append patches are
   applied in address order, after all replace patches. The length field (header offset 8)
-  grows, the payload is padded with zeros to round_up(length + 8, 32) bytes,
+  grows, the payload is padded with 1-32 zeros to the next multiple of 32 bytes,
   which is the rule all original CM4/CM7 images follow. The new end must stay
   below the next 128 KB boundary after the original end (assumed flash sector
   of the STM32H7; the sector holding the original end can hold nothing else).
@@ -175,7 +175,7 @@ def length_of(data) -> int:
 
 
 def payload_size(length: int) -> int:
-    return (length + 8 + 31) // 32 * 32
+    return (length // 32 + 1) * 32
 
 
 def check_image(data: bytes, name: str) -> None:

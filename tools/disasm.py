@@ -11,6 +11,7 @@ Usage:
 Example:
     python3 -I disasm.py extracted/5_0_1/1_main_CM7_@08000000.bin 0x08000000 0x08007dec 0x08007e08
 """
+import re
 import struct
 import subprocess
 import sys
@@ -44,15 +45,18 @@ def main() -> None:
     image = Path(sys.argv[1]).read_bytes()
     base, start, end = (int(x, 0) for x in sys.argv[2:5])
     cpu = sys.argv[5] if len(sys.argv) == 6 else "thumbv7em"
+    # The H7 cores have an FPU (FPv4 on the M4, FPv5 on the M7); without this
+    # option vpush, vmaxnm, vsel ... show up as <unknown> or cdp2
+    fpu = ["--mattr=+fp-armv8d16"] if cpu.startswith("thumbv7em") else []
     with tempfile.TemporaryDirectory() as tmp:
         elf = Path(tmp) / "image.elf"
         elf.write_bytes(make_elf(image, base))
         out = subprocess.run(
-            [OBJDUMP, "-d", f"--triple={cpu}-none-eabi",
+            [OBJDUMP, "-d", f"--triple={cpu}-none-eabi", *fpu,
              f"--start-address={start:#x}", f"--stop-address={end:#x}", str(elf)],
             capture_output=True, text=True)
     lines = out.stdout.splitlines()
-    print("\n".join(l for l in lines if l.strip().startswith(("8", "0", "1", "2"))) or out.stdout + out.stderr)
+    print("\n".join(l for l in lines if re.match(r"\s*[0-9a-f]+(:| <)", l)) or out.stdout + out.stderr)
 
 
 if __name__ == "__main__":

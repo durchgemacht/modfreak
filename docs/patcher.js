@@ -178,7 +178,7 @@
 
   function xorOf(b, from) { let x = 0; for (let i = from; i < b.length; i++) x ^= b[i]; return x; }
   const lengthOf = (d) => u32(d, 8);
-  const payloadSize = (len) => Math.ceil((len + 8) / 32) * 32;
+  const payloadSize = (len) => (Math.floor(len / 32) + 1) * 32;
   function roleOf(name) {
     for (const r of ROLES) if (name.includes(`minifreak_${r}__`)) return r;
     die(`unknown image ${name}`);
