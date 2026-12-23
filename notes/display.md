@@ -1,4 +1,4 @@
-# Display: who draws what? (as of 2026-12-15)
+# Display: who draws what? (started 2026-12-15, last update 2026-12-23)
 
 > Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
@@ -11,7 +11,7 @@ Reason: mod request "make the display of Volume 1/2 (param 10/20) easier to read
   - Contents: fonts (several sizes, some rotated), MiniFreak logo, icons, frog animation (single frames), faces, grids/axes. A rendering of this area was made locally for the analysis (not included, as it shows Arturia's graphics).
 - **CM4** contains the texts ("Volume 1" `0x081b1e58`, "Volume 2" `0x081b1e94`) and builds the pages ("Couldn't create macro edit display" `0x081b72a0`).
 
-## Conclusion (hypothesis, not yet proven)
+## Conclusion (first hypothesis; confirmed later, see "Drawing commands" and "Text styles" below)
 - Fonts and bitmaps live in the ui_screen. Presumably the CM4 sends commands (text, value, widget type) and the ui_screen draws.
 - Changing the **graphics themselves** would mean changing the ui_screen. That is forbidden by the project rules.
 - Possible CM4 route: if the CM4 chooses a widget type per parameter, Volume could be switched to another existing type (e.g. number or bar). → Next: find the CM4 → ui_screen communication (see the correction below regarding UART8).
@@ -82,7 +82,7 @@ The pointers `0x10000258`–`0x10000270` are in .data. Initially they point to e
 | `0x10000260` | `0x0817a45c` (icon/sprite? `(id, value)`) | `0x081a6f01` |
 | `0x10000264` | `0x0817a418` (**bar**) | `0x081a6e61` → `0x081a6d44` |
 | `0x10000268` | ? | `0x081a6ead` |
-| `0x1000026c` | several | `0x081a6edd` |
+| `0x1000026c` | several (**text with a style**, see "Text styles") | `0x081a6edd` → `0x081a6c04` |
 | `0x10000270` | `0x0817a218` (text) | `0x081a6f25`? (not checked) |
 
 **Bar** `0x0817a418(this, width, height, value 0..127, vertical?, 0)` → `0x081a6d44` sends a data packet (width, height, value) and then `AF CC (2|flag<<2) …`. All calls:
@@ -126,7 +126,14 @@ The small box with one or two lines of text ("\ncopied", "Clipboard is empty", "
 - **Pop-up already open:** `0x0816746c` recognises the same draw function, sets the time again (`0x081a3b80`), marks the screen for redrawing (`0x081a3b44`) and returns 1, so the new text replaces the old one.
 - **Another screen in front:** `0x0814035c` can refuse the pop-up, depending on the priority and age of that screen. The function then returns without showing anything.
 - **Numbers:** the callers use sprintf `0x0812c7b0(buffer, format, ...)`, e.g. "Pasted %d steps" at `0x081895ca`.
-- Used by mod 003 v8 (shows the new MIDI channel).
+- Used by mod 003 since v8 (shows the new MIDI channel).
+
+**Recipe for own mods** (as in `mods/003_midi_channel_shortcut/wrapper.s`):
+1. reserve a buffer on the stack; at most 62 characters are copied,
+2. `sprintf(buffer, format, value)` with `0x0812c7b0`,
+3. `0x0817dfe4(*(0x10011084 + 0xc), buffer, 0)`.
+
+Keep the widest line constant (value on its own line, title with one space on each side), otherwise edges of a wider previous box can stay visible.
 
 ### Size of the pop-up box (2026-12-23, ui_screen read only, not changed)
 - The CM4 sends only the text (command `AF`, op `0x0C`, text style 2). The two extra size bytes of that command are 0 and **style 2 ignores them** (handler `0x08012f4e` in the ui_screen). So the CM4 cannot set the box size directly.
@@ -135,3 +142,30 @@ The small box with one or two lines of text ("\ncopied", "Clipboard is empty", "
 - **Every line is centred on its own** (text widget `0x0800ed30`, horizontal alignment 1), so no leading spaces are needed to centre a short second line.
 - **How the stock firmware pads the box:** the "Seq Transpose" pop-up uses the same call `0x0817dfe4` (from `0x08169ffc`), but its first line has one space on each side: `" Seq Transpose \n"` + `"+3 semi-tones"`. The title is built from inline constants at `0x0816a198`-`0x0816a1a0`, which is why a string search does not find it. One space = 4 px, so the gap between title and box edge is about 7 px per side instead of 3.
 - **Constant width from the CM4 side:** put the number on a second line and pad the first line the same way: `" Midi CH \n%d"`. The first line is always the widest, so the box is 57 px for all 16 channels (49 px without the spaces), with constant height. Confirmed on the device with mod 003 v9 (2026-12-23): constant width, no old edges, number centred.
+- **Remaining limit:** if a wider stock pop-up is replaced while it is still visible, its edges can stay for the same reason. This follows from the code, it was not seen on the device. Avoiding it would need a change in the ui_screen.
+
+## Text styles and command decoding (2026-12-23, checked by disassembly)
+- **CM4 side:** the text wrappers pass a style index 0-7, which table `0x081b8674` maps to the ui_screen's style number:
+
+  | CM4 index | Wrapper | ui_screen style | Handler (ui_screen) |
+  |---|---|---|---|
+  | 0 | `0x0817a268` | 3 | `0x08012fb8` |
+  | 1 | `0x0817a2ac` | 4 | `0x08012fe2` |
+  | 2 | `0x0817a234` | 0 | `0x08012dc6` |
+  | 3 | `0x0817a2f0` | 5 | `0x08013092` |
+  | 4 | `0x0817a334` | 6 | `0x08013100` |
+  | 5 | `0x0817a494` | 10 | `0x08013142` |
+  | 6 | `0x0817a378` (**pop-up**) | 2 | `0x08012f4e` |
+  | 7 | `0x0817a4e4` | 13 | `0x08012d9e` |
+
+  Index 3/4 draw a name and its value as two separate texts at fixed positions (e.g. in the function that ends at `0x08179a1a`).
+- **ui_screen side:** the drawing routine `0x0800ac3c` selects by the high nibble of the first byte (table `0x0801f8e0`; `0xAF` → `0x0800ad4c`). For `AF`, the low 2 bits of the second byte choose a group; group 0 uses bits 2-5 as index into table `0x0801f98c` (12 entries). Example pop-up: second byte `0x0C` → index 3 → `0x0800b130` → `0x08012d44(style, a, b)` → style table `0x0801fd40` (14 entries).
+
+## Fonts in the ui_screen (2026-12-23)
+- Two fonts are stored in the old **Windows bitmap font format (.FNT, version 2)**: version `0x0200`, file size at `+2`, height at `+0x58`, first/last character at `+0x5f`/`+0x60`, character table from `+0x76` with 4 bytes each (u16 width, u16 offset of the bitmap from the start of the font).
+
+  | Address | Height | Width | Characters |
+  |---|---|---|---|
+  | `0x0801cf08` | 16 px | fixed, 9 px | 32-255 |
+  | `0x0801e770` | 15 px | proportional, up to 15 px | 32-255 |
+- Both are assigned at `0x08009e7e` when the display object is set up; the proportional one is the default text font. So text widths can be computed on the computer before building a mod. (The search only looked for .FNT headers; other glyph graphics may exist in another form.)
