@@ -18,8 +18,8 @@ The original 5.0.1 CM4 image ends at `0x081b9ce0`. The appended code must stay b
 
 | Slot | Mod | Size | Notes |
 |---|---|---|---|
-| `0x081b9ce0`–`0x081b9d4f` | 003_midi_channel_shortcut | 112 bytes | |
-| `0x081b9d50`– | free | | next mod with appended code starts here (address and size multiples of 4) |
+| `0x081b9ce0`–`0x081b9d7f` | 003_midi_channel_shortcut | 160 bytes | v7: 112 bytes |
+| `0x081b9d80`– | free | | next mod with appended code starts here (address and size multiples of 4) |
 
 The test mods 003a and 003b also use `0x081b9ce0`; they are not meant to be combined with anything.
 
@@ -29,8 +29,8 @@ All for firmware 5.0.1.2787. SHA-256 of the built `.mnf` (the build is determini
 | Mods | SHA-256 | Status |
 |---|---|---|
 | 002 (v3) | `42c0c78f70bf05fec71f7ebaa3a97bec96276d02975982943aab786f5513e0f5` | tested on the device |
-| 003 (v7) | `456788cf332f5805257411a46f2b41497b107a3d9f83fdc9c115b3128a63a8c0` | tested on the device |
-| 002 (v3) + 003 (v7) | `a4c1f82d7de022d1fa01c80a5c7f11d3c4f9b413c4dc878787c308b349136860` | tested on the device (osc page spacing, Shift + step channel incl. power cycle) |
+| 003 (v9) | `578b76e82e0b295facf4bbb9a1a29f86090f2421c48c28685c4e3f40f49b8b2b` | tested on the device |
+| 002 (v3) + 003 (v9) | `8294714621575bff05194210f9fd4da66aadde48fa4a829e615f68254612d4a8` | tested on the device (Shift + step channel with pop-up incl. power cycle) |
 
 The same list in machine-readable form is [builds.json](builds.json), together with the SHA-256 of the official package. The web patcher in `docs/`, published at [durchgemacht.github.io/modfreak](https://durchgemacht.github.io/modfreak/), offers only these combinations and refuses to download a result with any other hash. When a mod or a build changes:
 

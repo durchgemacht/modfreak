@@ -118,3 +118,20 @@ The pointers `0x10000258`–`0x10000270` are in .data. Initially they point to e
   | Flask | `0x08173934` | (95,18) |
   y = 18 is set by `movs r2,#0x12` right before each. No placeholder sprite and no bar call in this function.
 - Consequence: moving the osc page icons does **not** move the FX page icons; both must be patched separately.
+
+## Text pop-up (2026-12-23, checked by disassembly, used on the device by mod 003 v8/v9)
+The small box with one or two lines of text ("\ncopied", "Clipboard is empty", "Paraphony On\nOsc 2 not available", "Preset saved", "Pasted %d steps") is one shared function:
+- **`0x0817dfe4(screens, text, variant)`**, 41 call sites. `screens` = `*(0x10011084 + 0xc)` (the callers load `0x10011084` through the pointer `0x081ad830`). `variant` 0 = 3000 ms (`0xbb8`), otherwise 1000 ms (`0x3e8`) with another priority value (0 instead of 2).
+- It opens a screen with the draw function `0x08173ec4` through `0x0816746c(screens, draw fn, 0, ms, priority)`, clears its 64-byte text buffer (`screen + 0x14`) and copies up to 62 characters into it (`0x081ab4ae`, strncpy). So the caller's text may be on the stack. `\n` starts a second line.
+- **Pop-up already open:** `0x0816746c` recognises the same draw function, sets the time again (`0x081a3b80`), marks the screen for redrawing (`0x081a3b44`) and returns 1, so the new text replaces the old one.
+- **Another screen in front:** `0x0814035c` can refuse the pop-up, depending on the priority and age of that screen. The function then returns without showing anything.
+- **Numbers:** the callers use sprintf `0x0812c7b0(buffer, format, ...)`, e.g. "Pasted %d steps" at `0x081895ca`.
+- Used by mod 003 v8 (shows the new MIDI channel).
+
+### Size of the pop-up box (2026-12-23, ui_screen read only, not changed)
+- The CM4 sends only the text (command `AF`, op `0x0C`, text style 2). The two extra size bytes of that command are 0 and **style 2 ignores them** (handler `0x08012f4e` in the ui_screen). So the CM4 cannot set the box size directly.
+- The ui_screen measures the text (`0x080058fc`: width = **widest line**, height = number of lines x font height) and draws the box centred with a margin (`0x0800f120`): box = text width + width of "A" by text height + height of "A". It clears only the area of the new box.
+- **Consequence:** a narrower pop-up that replaces a wider one leaves the left and right edges of the old box visible. Seen on the device with mod 003 v8 (channel 10, then channel 1). Computed with the proportional font at `0x0801e770` (font height 15, "1" is 3 px wide, most digits 7, "4" and "7" 8, space 4): "Midi CH 1" = 56 px, "Midi CH 10" = 63 px, "Midi CH 14" = 64 px.
+- **Every line is centred on its own** (text widget `0x0800ed30`, horizontal alignment 1), so no leading spaces are needed to centre a short second line.
+- **How the stock firmware pads the box:** the "Seq Transpose" pop-up uses the same call `0x0817dfe4` (from `0x08169ffc`), but its first line has one space on each side: `" Seq Transpose \n"` + `"+3 semi-tones"`. The title is built from inline constants at `0x0816a198`-`0x0816a1a0`, which is why a string search does not find it. One space = 4 px, so the gap between title and box edge is about 7 px per side instead of 3.
+- **Constant width from the CM4 side:** put the number on a second line and pad the first line the same way: `" Midi CH \n%d"`. The first line is always the widest, so the box is 57 px for all 16 channels (49 px without the spaces), with constant height. Confirmed on the device with mod 003 v9 (2026-12-23): constant width, no old edges, number centred.

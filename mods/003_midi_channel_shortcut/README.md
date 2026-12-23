@@ -2,7 +2,9 @@
 
 > Independent research, not affiliated with or endorsed by Arturia. Arturia and MiniFreak are trademarks of Arturia; the firmware is © Arturia and is not included here. Flashing modified firmware is at your own risk and may void your warranty.
 
-**Purpose:** hold **Shift** and press **seq step button n** (1–16) to set the **MIDI output channel** to n. It is a shortcut for Utility > MIDI > Output Channel: the same setting is changed and then saved (like confirming the menu value with the encoder press), so the menu shows the new value and it survives a power cycle. Only the output channel is changed, not the input channel.
+**Purpose:** hold **Shift** and press **seq step button n** (1–16) to set the **MIDI output channel** to n. It is a shortcut for Utility > MIDI > Output Channel: the same setting is changed and then saved (like confirming the menu value with the encoder press), so the menu shows the new value and it survives a power cycle. Only the output channel is changed, not the input channel. Since v8 a short pop-up in the display shows the new channel ("Midi CH 5").
+
+**Status:** **v9 works on the device (2026-12-23)**, alone and combined with mod 002. `patch.json`, `wrapper.s` and the web patcher are v9.
 
 Tested only on the MiniFreak 37 (the firmware also serves the MiniFreak 49; not tested there).
 
@@ -10,6 +12,7 @@ Tested only on the MiniFreak 37 (the firmware also serves the MiniFreak 49; not 
 - Panel button presses go through the UI method `0x081453d8(ui, id, value)` (vtable slot 1; proven with `mods/003b_path_diagnostic`). It stores the value at `ui + 0x60c + 2*id`, then calls `0x081434b4(ui + 4, id)` with `bl` at `0x08145402` (sets the control's bit in the held bitset `ui + 4 + 8`), then runs the normal press path. Releases go through slot 2 `0x08145494`: store the value, `bl 0x08144ee8` at `0x081454be` (clears the held bit), then the normal release path. **The step selection (arp mode, seq step on/off) happens in the release path** (e.g. `0x08144644`), not only on press.
 - The mod redirects both calls to a wrapper **appended** to the CM4 image at `0x081b9ce0` (no free space inside the image; appending was tested with `mods/003a_trampoline_test`).
 - **Press** (`wrap_press`): if the control is a seq step (ids 70 … 55 = step 1 … 16), it is pressed (value ≠ 0) and control 39 (Shift) is held (≠ 0), it calls `0x081348ac(0x1000b580, 1, 2048*(n−1) + 1024)`, the Settings call that the User Scale editor uses (setting 1 = Output Channel, decoded by every reader as `(v*16 ± 7) / 32768`, so this gives channel n). Then it **skips** `0x081434b4` and the normal press path and continues at the epilogue of `0x081453d8` (`0x0814542e`). The step's held bit therefore stays clear. Since v7 it then **saves the settings**: `save(storage, 0)` = vtable slot +0x20 (`0x081367dc`) of the settings storage object `*(0x10011084 + 0x3c)`, called exactly like the firmware does at `0x08189f58`. (The Settings call alone changes only the live value; the original firmware also saves only on the menu's encoder press.) Otherwise it continues with `0x081434b4` unchanged.
+- **Pop-up (v8, text changed in v9):** after the save, `wrap_press` formats `" Midi CH \n%d"` (title with one space on each side like the stock "Seq Transpose" pop-up, number on the second line, so the box is equally wide for all channels) into a 16-byte stack buffer with the firmware's own sprintf `0x0812c7b0` and calls the firmware's text pop-up `0x0817dfe4(*(0x10011084 + 0xc), text, 0)`, as the original does for "Pasted %d steps" (`0x081895ca`). The text is copied; the pop-up stays for 3 s, and another channel change during that time replaces the text and restarts the time. Details: `notes/display.md`, "Text pop-up".
 - **Release** (`wrap_release`): for a seq step whose held bit is **clear** (its press was swallowed), it skips `0x08144ee8` and the normal release path and continues at the epilogue of `0x08145494` (`0x0814550c`). For every other control, and for a step whose press went through normally (bit set, e.g. a step that was touched before Shift), the release runs unchanged. So no step can be left in the "held" state (Seq hold view).
 - Source: [`wrapper.s`](wrapper.s). `patch.json` holds the assembled bytes; branches to fixed addresses are `{bl …}`/`{b.w …}` tokens that `build_mnf.py` encodes.
 
@@ -17,21 +20,23 @@ Tested only on the MiniFreak 37 (the firmware also serves the MiniFreak 49; not 
 | Address | Old | New | Meaning |
 |---|---|---|---|
 | `0x08145402` | `bl 0x081434b4` | `bl 0x081b9ce0` | press: call `wrap_press` |
-| `0x081454be` | `bl 0x08144ee8` | `bl 0x081b9d24` | release: call `wrap_release` |
-| `0x081b9ce0`–`0x081b9d4f` (appended) | (end of image) | `wrap_press` (68 bytes), `wrap_release` (36 bytes), literals `0x1000b580`, `0x10011084` | see above |
+| `0x081454be` | `bl 0x08144ee8` | `bl 0x081b9d42` | release: call `wrap_release` |
+| `0x081b9ce0`–`0x081b9d7f` (appended) | (end of image) | `wrap_press` (98 bytes), `wrap_release` (36 bytes), 2 bytes padding, literals `0x1000b580`, `0x10011084`, text `" Midi CH \n%d"` (padded to 16 bytes) | see above |
 
-The CM4 image grows by 112 bytes (length `0x99ce0` → `0x99d50`).
+The CM4 image grows by 160 bytes (length `0x99ce0` → `0x99d80`).
 
-**Easiest way:** the [web patcher](https://durchgemacht.github.io/modfreak/) builds exactly this file (same SHA-256) in your browser.
+**Easiest way:** the [web patcher](https://durchgemacht.github.io/modfreak/) builds the tested v9 (SHA-256 `578b76e8…9b8b2b`) in your browser.
 
-**File:** `minifreak_5_0_1_mod003_midich_v7.mnf` (SHA-256 `456788cf…63a8c0`), built with:
+**File:** `minifreak_5_0_1_mod003_midich_v9.mnf` (SHA-256 `578b76e8…9b8b2b`), built with:
 ```
-python3 -I tools/build_mnf.py <official-5.0.1-package> mods/003_midi_channel_shortcut/patch.json <output-folder>/minifreak_5_0_1_mod003_midich_v7.mnf
+python3 -I tools/build_mnf.py <official-5.0.1-package> mods/003_midi_channel_shortcut/patch.json <output-folder>/minifreak_5_0_1_mod003_midich_v9.mnf
 ```
 
 `<official-5.0.1-package>` is the official MiniFreak 5.0.1 firmware from Arturia (`.zip`/`.mnf`, or the unpacked folder). It is not included in this repository. Write the output to a folder outside the repository (`<output-folder>`), so firmware never ends up in it.
 
 To rebuild the bytes from the source: `clang -target thumbv7em-none-eabi -c wrapper.s` (the branch targets are left as relocations and replaced by the tokens in `patch.json`).
+
+Checked (2026-12-23, v9): re-extracted, all 7 images readable, CM4 630144 bytes (160 more than the original); inside the original CM4 range only the 2 × 4 bytes at the two hooks differ, the other 6 images are identical; header XOR `0x80` → `0xe0`; the disassembly of the built image matches `wrapper.s` (all branch targets, literals and the text).
 
 Checked (2026-12-16, v7):
 - Re-extracted with `extract_for_ghidra.py`: all 7 images readable, reset vectors unchanged, CM4 image 630096 bytes (112 more than the original).
@@ -56,6 +61,10 @@ Checked (2026-12-16, v7):
   Cause of the missing persistence: the original firmware saves settings only when the menu value is confirmed with the encoder press (turning alone, or leaving the menu, does not save; device test). The Settings call only changes the live value.
 - **v7 (SHA-256 `456788cf…`):** like v6, plus a call of the settings save routine right after the change (see "How it works").
   **Flashed (2026-12-16): the channel set with Shift + step survives a power cycle.; all other test points ok.**
+- **v8 (2026-12-23, SHA-256 `cf3a41ee…`):** like v7, plus the pop-up with the new channel.
+  **Flashed as combo 002 v3 + 003 v8 (SHA-256 `03d2b892…`): works.** Cosmetic fault: the box is as wide as its text, so after channel 10 → channel 1 the left and right edges of the wider box stay visible. Cause: `notes/display.md`, "Size of the pop-up box".
+- **v9 (2026-12-23, SHA-256 `578b76e8…`; combo with 002 v3 `82947146…`):** same code as v8, only the pop-up text changed to `" Midi CH \n%d"`: constant box width (computed 57 px) and more space between title and frame.
+  **Flashed 2026-12-23, alone and as the combo: works.** No old frame edges after channel 10 → 1, same box width for 14 → 11, spacing like "Seq Transpose", number centred, channel 16 survives a power cycle.
 
 ## Device test results (v7, 2026-12-16)
 All points of the test procedure below were checked on the device and behaved as expected:
@@ -74,7 +83,7 @@ Like a channel change in the original menu, the switch sends no note-off on the 
 
 ## Test procedure
 Preparation: a MIDI monitor on the computer; note the current Output Channel (Utility > MIDI).
-1. Flash: MiniFreak V → "upload from file" → `minifreak_5_0_1_mod003_midich_v7.mnf`. The device should start normally.
+1. Flash: MiniFreak V → "upload from file" → `minifreak_5_0_1_mod003_midich_v9.mnf`. The device should start normally.
 2. **Mapping:** hold Shift, press step 5. Play a note: the MIDI monitor should show `94 …` (note on, channel 5). Check the menu: Output Channel = 5.
 3. Repeat with step 1 (`90 …`, channel 1), step 16 (`9F …`, channel 16) and one more (e.g. step 10 → `99 …`).
 4. **No side effects:** step buttons without Shift behave as before (Arp: modes, Seq: steps); Shift alone and other Shift combos (e.g. Shift + Sound Edit = Utility) still work; knobs and notes normal.
@@ -83,4 +92,5 @@ Preparation: a MIDI monitor on the computer; note the current Output Channel (Ut
 7. **Sequencer running:** start the seq on channel 1, Shift + step 2 while it runs: the notes move to channel 2 (a held note may hang on channel 1, see "Known limitation").
 8. **Persistence:** set channel 7 with Shift + step 7 (do not open the menu), switch the device off and on, check the menu and the MIDI monitor. Also check that other settings and the current preset are unchanged after the restart.
 9. Optional: MiniFreak V shows the new Output Channel.
-10. Back: flash the original `.mnf`, or keep the mod.
+10. **Pop-up (v9):** Shift + step 5 shows "Midi CH" with "5" centred below it for about 3 s, then the previous page returns. Check also: channel 10 → 1 and 14 → 11 (no old frame edges left); step 1 and step 16 (number correct, text fits the box); several steps quickly one after the other (always the last channel); releasing Shift while the pop-up is visible; with the Utility menu open; in Arp and Seq mode with the sequencer running (no stutter); in Seq mode while another step is held (hold view).
+11. Back: flash the original `.mnf`, or keep the mod.
